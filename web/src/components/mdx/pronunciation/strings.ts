@@ -34,21 +34,7 @@ export interface PronunciationTranslation {
   [key: string]: string;
 }
 
-export const PRONUNCIATION_STRINGS: Record<string, {
-    title: string; subtitle: string; ipaLabel: string; playRef: string;
-
-    record: string; stop: string; listening: string; resultTitle: string;
-
-    spokenTextLabel: string; definitionLabel: string; tipLabel: string;
-
-    score: string; excellent: string; good: string; fair: string; retry: string;
-
-    noSpeech: string; noSpeechHint: string;
-
-    errSynth: string; errNetwork: string; errAutoplay: string; errAudio: string;
-
-    errNoRec: string; errMic: string; errRec: string;
-  }> = {
+export const PRONUNCIATION_STRINGS: Record<string, PronunciationTranslation> = {
     EN: {
       title: "Pronunciation Workshop",
       subtitle: "Listen to the word/phrase and repeat to test your speaking.",

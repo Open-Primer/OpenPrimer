@@ -45,23 +45,7 @@ export function useBadgeAIGenerators({
     const timer = setTimeout(async () => {
       setIsGeneratingBadges(true);
       try {
-        let token: string | undefined;
-        try {
-          const { supabase } = await import("@/lib/supabase");
-          const { data: { session } } = await supabase.auth.getSession();
-          token = session?.access_token;
-        } catch (err) {
-          console.error("Failed to retrieve Supabase session token for AI badge generation:", err);
-        }
-
-        const res = await fetch('/api/admin/achievements/generate-badges', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({ name: newAch.name, description: newAch.description })
-        });
+        const res = await postGenerateBadges(newAch.name, newAch.description);
         const data = await res.json();
         if (data.success && data.badges && data.badges.length > 0) {
           setGeneratedBadges(data.badges);
@@ -98,23 +82,7 @@ export function useBadgeAIGenerators({
     const timer = setTimeout(async () => {
       setIsEditGeneratingBadges(true);
       try {
-        let token: string | undefined;
-        try {
-          const { supabase } = await import("@/lib/supabase");
-          const { data: { session } } = await supabase.auth.getSession();
-          token = session?.access_token;
-        } catch (err) {
-          console.error("Failed to retrieve Supabase session token for AI badge generation:", err);
-        }
-
-        const res = await fetch('/api/admin/achievements/generate-badges', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({ name: editName, description: editDesc })
-        });
+        const res = await postGenerateBadges(editName, editDesc);
         const data = await res.json();
         if (data.success && data.badges && data.badges.length > 0) {
           setEditGeneratedBadges(data.badges);
@@ -128,4 +96,23 @@ export function useBadgeAIGenerators({
 
     return () => clearTimeout(timer);
   }, [editName, editDesc, selectedAchievement]);
+}
+
+async function postGenerateBadges(name: string, description: string): Promise<Response> {
+  let token: string | undefined;
+  try {
+    const { supabase } = await import('@/lib/supabase');
+    const { data: { session } } = await supabase.auth.getSession();
+    token = session?.access_token;
+  } catch (err) {
+    console.error('Failed to retrieve Supabase session token for AI badge generation:', err);
+  }
+  return fetch('/api/admin/achievements/generate-badges', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ name, description })
+  });
 }

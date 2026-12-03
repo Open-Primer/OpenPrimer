@@ -304,7 +304,7 @@ export function evaluateAchievementsHelper(
       try {
         const visitedPages = JSON.parse(window.localStorage.getItem('op_visited_pages') || '[]');
         visitedPagesCount = Array.isArray(visitedPages) ? visitedPages.length : 0;
-      } catch (e) {}
+      } catch (e) { console.debug('[lib/db/progress/achievement-evaluator.ts] Non-fatal error:', e); }
 
       const curriculumCompletionRate = enrolled.length > 0 ? Math.round((completedCount / enrolled.length) * 100) : 0;
 

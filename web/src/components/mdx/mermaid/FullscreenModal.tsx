@@ -1,3 +1,4 @@
+import { usePanZoomCanvas } from '../elements/usePanZoomCanvas';
 "use client";
 
 import React, { useRef } from 'react';
@@ -18,58 +19,21 @@ export const FullscreenModal: React.FC<FullscreenModalProps> = ({
   svg,
   t,
 }) => {
-  const [scale, setScale] = React.useState(1);
-  const [offset, setOffset] = React.useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = React.useState(false);
-  const dragStart = useRef({ x: 0, y: 0 });
-  const dragMoveAmount = useRef(0);
+  const {
+    scale,
+    setScale,
+    offset,
+    setOffset,
+    isDragging,
+    dragMoveAmount,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleWheel,
+    resetPanZoom,
+  } = usePanZoomCanvas(true);
 
   if (!isFullscreen || typeof document === 'undefined') return null;
-
-  const resetPanZoom = () => {
-    setScale(1);
-    setOffset({ x: 0, y: 0 });
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX - offset.x, y: e.clientY - offset.y };
-    dragMoveAmount.current = 0;
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isDragging) {
-      const dx = (e.clientX - offset.x) - dragStart.current.x;
-      const dy = (e.clientY - offset.y) - dragStart.current.y;
-      dragMoveAmount.current += Math.sqrt(dx * dx + dy * dy);
-      setOffset({
-        x: e.clientX - dragStart.current.x,
-        y: e.clientY - dragStart.current.y
-      });
-    }
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-    const zoomFactor = 1.15;
-    const nextScale = e.deltaY < 0 ? scale * zoomFactor : scale / zoomFactor;
-    const boundedScale = Math.max(0.1, Math.min(10, nextScale));
-
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
-
-    const nextOffsetX = offset.x + (clientX - cx - offset.x) * (1 - boundedScale / scale);
-    const nextOffsetY = offset.y + (clientY - cy - offset.y) * (1 - boundedScale / scale);
-
-    setScale(boundedScale);
-    setOffset({ x: nextOffsetX, y: nextOffsetY });
-  };
 
   const handleCanvasClick = (e: React.MouseEvent) => {
     if (dragMoveAmount.current >= 5) return;

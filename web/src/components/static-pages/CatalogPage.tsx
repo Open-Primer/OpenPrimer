@@ -1,4 +1,5 @@
 "use client";
+import { finalizeEnrollmentNavigation } from '@/components/navigation/navigationHelpers';
 
 import React, { useState, useEffect } from 'react';
 import { Globe, Sparkles } from 'lucide-react';
@@ -14,6 +15,11 @@ import { CatalogFilterControls, CatalogCourseCard, CatalogPopups } from './catal
 export { SmartEmptyState, EMPTY_STATE_STRINGS, SUBJECT_SUGGESTIONS, CatalogFilterControls, CatalogCourseCard, CatalogPopups };
 
 // --- PAGE: CATALOG ---
+const readStoredUserId = (): string => {
+  const userId = readStoredUserId();
+  return userId;
+};
+
 export const CatalogPage = () => {
   const { language: lang, setLanguage: setActiveLang } = useLanguage();
   const t = UI_STRINGS[lang as keyof typeof UI_STRINGS] || UI_STRINGS.EN;
@@ -140,7 +146,7 @@ export const CatalogPage = () => {
             setIsLoading(false);
             hasCache = true;
           }
-        } catch (e) {}
+        } catch (e) { console.debug('[components/static-pages/CatalogPage.tsx] Non-fatal error:', e); }
       }
     }
 
@@ -159,16 +165,7 @@ export const CatalogPage = () => {
         }
         const isSandbox = typeof window !== 'undefined' && localStorage.getItem('op_allow_sandbox') === 'true';
         if (isDatabaseConfigured && !isSandbox) {
-          let userId = 'u1';
-          if (typeof window !== 'undefined') {
-            const savedProfile = window.localStorage.getItem('op_user_profile');
-            if (savedProfile) {
-              try {
-                const p = JSON.parse(savedProfile);
-                if (p.id) userId = p.id;
-              } catch (e) {}
-            }
-          }
+          const userId = readStoredUserId();
           
           try {
             await syncLocalStorageToSupabase(userId);
@@ -194,7 +191,7 @@ export const CatalogPage = () => {
               setEnrolledIds(cleanIds);
               localStorage.setItem('op_enrolled_courses', JSON.stringify(cleanIds));
               document.cookie = `op_enrolled_courses=${JSON.stringify(cleanIds)}; path=/; max-age=31536000; SameSite=Lax`;
-            } catch {}
+            } catch (_err) { console.debug('[components/static-pages/CatalogPage.tsx] Non-fatal error:', _err); }
           }
         }
       } catch (err) {
@@ -218,7 +215,7 @@ export const CatalogPage = () => {
 
     const savedBookmarks = typeof window !== 'undefined' ? localStorage.getItem('op_bookmarks') : null;
     if (savedBookmarks) {
-      try { setBookmarks(JSON.parse(savedBookmarks)); } catch {}
+      try { setBookmarks(JSON.parse(savedBookmarks)); } catch (_err) { console.debug('[components/static-pages/CatalogPage.tsx] Non-fatal error:', _err); }
     }
   }, [lang]);
 
@@ -228,7 +225,7 @@ export const CatalogPage = () => {
         if (e.newValue) {
           try {
             setCourses(JSON.parse(e.newValue));
-          } catch {}
+          } catch (_err) { console.debug('[components/static-pages/CatalogPage.tsx] Non-fatal error:', _err); }
         }
       }
     };
@@ -276,16 +273,7 @@ export const CatalogPage = () => {
       }).length;
 
       const wasSuccessful = matchingCount > 0;
-      let userId = 'u1';
-      if (typeof window !== 'undefined') {
-        const savedProfile = window.localStorage.getItem('op_user_profile');
-        if (savedProfile) {
-          try {
-            const p = JSON.parse(savedProfile);
-            if (p.id) userId = p.id;
-          } catch (e) {}
-        }
-      }
+      const userId = readStoredUserId();
       try {
         await dbService.addSearchHistoryEntry({
           query: searchQuery.trim(),
@@ -523,28 +511,13 @@ export const CatalogPage = () => {
                 try {
                   const p = JSON.parse(savedProfile);
                   if (p.id) userId = p.id;
-                } catch (err) {}
+                } catch (err) { console.debug('[components/static-pages/CatalogPage.tsx] Non-fatal error:', err); }
               }
               await dbService.enrollInCourse(userId, targetCourse.id);
               setEnrolledIds(prev => [...prev, targetCourse.id]);
               
               setEnrollmentSuccess(true);
-              const courseToOpen = targetCourse;
-              setSelectedEnrollCourse(null);
-              window.dispatchEvent(new Event('op_progress_updated'));
-              
-              if (courseToOpen.languages && courseToOpen.languages.length > 0) {
-                const currentLangLower = lang.toLowerCase();
-                const supportsCurrentLang = courseToOpen.languages.some((l: string) => l.toLowerCase() === currentLangLower);
-                if (!supportsCurrentLang) {
-                  setActiveLang(courseToOpen.languages[0].toUpperCase());
-                }
-              }
-
-              setTimeout(() => {
-                setEnrollmentSuccess(false);
-                navigateToCourse(courseToOpen);
-              }, 2000);
+              finalizeEnrollmentNavigation({ courseToOpen: targetCourse, lang, setActiveLang, setSelectedEnrollCourse, setEnrollmentSuccess, navigateToCourse });
             }}
           />
         )}

@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { isChildrenEmpty } from './elements/mdxHelpers';
 import { Scale } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -11,23 +12,6 @@ interface CriticalThinkingProps {
   children?: React.ReactNode;
 }
 
-const isChildrenEmpty = (children: React.ReactNode): boolean => {
-  if (children === null || children === undefined) return true;
-  if (typeof children === 'string') return children.trim() === '';
-  if (typeof children === 'number') return false;
-  if (Array.isArray(children)) {
-    if (children.length === 0) return true;
-    return children.every(child => isChildrenEmpty(child));
-  }
-  if (React.isValidElement(children)) {
-    const props = children.props as any;
-    if (props && 'children' in props) {
-      return isChildrenEmpty(props.children);
-    }
-    return false;
-  }
-  return false;
-};
 
 export const CriticalThinking = ({ title, prompt, question, children }: CriticalThinkingProps) => {
   const { language } = useLanguage();

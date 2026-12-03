@@ -224,7 +224,7 @@ export function useWikiCascade(
           if (act.extract && act.extract.length > (r.extract || '').length) {
             return { ...r, extract: act.extract };
           }
-        } catch (_) {}
+        } catch (_) { console.debug('[hooks/useWikiCascade.ts] Non-fatal error:', _); }
       }
       return r;
     };
@@ -302,14 +302,14 @@ export function useWikiCascade(
                   commit(r);
                   console.log(`[WIKI CASCADE] Stage 3 REST (${origLang}→${langCode}) resolved "${name}" → "${translatedTitle}"`);
                   return;
-                } catch (_) {}
+                } catch (_) { console.debug('[hooks/useWikiCascade.ts] Non-fatal error:', _); }
                 // Action API second
                 try {
                   const r = await fetchFromActionApi(translatedTitle, langCode);
                   commit(r);
                   console.log(`[WIKI CASCADE] Stage 3 Action (${origLang}→${langCode}) resolved "${name}" → "${translatedTitle}"`);
                   return;
-                } catch (_) {}
+                } catch (_) { console.debug('[hooks/useWikiCascade.ts] Non-fatal error:', _); }
               }
             }
           }
@@ -341,7 +341,7 @@ export function useWikiCascade(
                     commit(r);
                     console.log(`[WIKI CASCADE] Stage 3b EN→${langCode.toUpperCase()} resolved "${name}" → "${translatedTitle}"`);
                     return;
-                  } catch (_) {}
+                  } catch (_) { console.debug('[hooks/useWikiCascade.ts] Non-fatal error:', _); }
                 } else {
                   // EN article exists but no translation — show EN summary with Google Translate link
                   try {
@@ -351,7 +351,7 @@ export function useWikiCascade(
                     commit({ ...r, url: translatedUrl });
                     console.log(`[WIKI CASCADE] Stage 3b EN fallback (no ${langCode} translation) for "${name}" — wrapping in Google Translate`);
                     return;
-                  } catch (_) {}
+                  } catch (_) { console.debug('[hooks/useWikiCascade.ts] Non-fatal error:', _); }
                 }
               }
             }

@@ -39,3 +39,30 @@ export async function verifySession(request: Request): Promise<AuthenticatedUser
     return null;
   }
 }
+
+/**
+ * Verifies whether an incoming task-worker or dispatcher HTTP request is authorized
+ * via CRON_SECRET, an authenticated admin/user session, or an explicit dev bypass.
+ */
+export async function isAuthorizedTaskRequest(request: Request): Promise<boolean> {
+  const authHeader = request.headers.get('authorization');
+  const { searchParams } = new URL(request.url);
+  const secretParam = searchParams.get('secret');
+  const cronSecret = process.env.CRON_SECRET;
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (cronSecret && (authHeader === `Bearer ${cronSecret}` || secretParam === cronSecret)) {
+    return true;
+  }
+
+  try {
+    const user = await verifySession(request);
+    if (user) {
+      return true;
+    }
+  } catch (err) {
+    console.error('[SECURITY] Error during verifySession:', err);
+  }
+
+  return !isProd && process.env.ALLOW_OPEN_TASKS === 'true';
+}

@@ -158,7 +158,7 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
         setPersonalTutorProvider(p.personalTutorProvider || 'openai');
         setPersonalTutorApiKey(decryptApiKey(p.personalTutorApiKey || ''));
         setPersonalTutorModel(p.personalTutorModel || 'gpt-4o-mini');
-      } catch (err) {}
+      } catch (err) { console.debug('[components/modals/SettingsModal.tsx] Non-fatal error:', err); }
     }
 
     if (loggedIn && savedProfile) {
@@ -216,7 +216,7 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
             }
           }).catch(e => console.warn("[Supabase Load] Offline fallback mode enabled:", e));
         }
-      } catch (err) {}
+      } catch (err) { console.debug('[components/modals/SettingsModal.tsx] Non-fatal error:', err); }
     }
   }, [isOpen, lang]);
 
@@ -248,7 +248,7 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
           localStorage.setItem('op_user_profile', JSON.stringify(p));
           window.dispatchEvent(new Event('op_accessibility_preferences_changed'));
         }
-      } catch (err) {}
+      } catch (err) { console.debug('[components/modals/SettingsModal.tsx] Non-fatal error:', err); }
     }
   }, [personalTutorProvider, personalTutorApiKey, personalTutorModel, tutorType, isOpen]);
 
@@ -283,7 +283,7 @@ export const SettingsModal = ({ isOpen, onClose }: SettingsModalProps) => {
     if (savedProfile) {
       try {
         existingProfile = JSON.parse(savedProfile);
-      } catch (err) {}
+      } catch (err) { console.debug('[components/modals/SettingsModal.tsx] Non-fatal error:', err); }
     }
 
     const profile = {

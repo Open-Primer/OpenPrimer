@@ -1,25 +1,17 @@
 import { validateYouTubeVideo } from './youtubeResolver';
 import { getLanguageSearchTerm } from './mediaTypes';
 import { validateMediaUrl } from './storageHelpers';
+import { downloadAudioBuffer, downloadAndPersistImageToSupabase } from './storageHelpers';
 import { fetchArchiveOrgMedia } from './factualMediaValidator';
 import { buildLyriaPrompt, generateLyriaAudio, isSpeechAudio } from './wikimediaResolver';
 import crypto from 'crypto';
 import { fetchWithTimeout, uploadToSupabaseStorage } from './storageHelpers';
 import { searchYouTubeVideo } from './youtubeResolver';
 import { fetchWikimediaAudio } from './wikimediaResolver';
-import { parseAttributesRobustly } from './figureFormatting';
+import { parseAttributesRobustly, getSafeExtension } from './figureFormatting';
+export { getSafeExtension };
 
-export function getSafeExtension(mimeType: string, defaultExt: string = 'jpg'): string {
-  if (mimeType.includes('png')) return 'png';
-  if (mimeType.includes('webp')) return 'webp';
-  if (mimeType.includes('svg')) return 'svg';
-  if (mimeType.includes('ogg')) return 'ogg';
-  if (mimeType.includes('wav')) return 'wav';
-  if (mimeType.includes('mpeg') || mimeType.includes('mp3')) return 'mp3';
-  return defaultExt;
-}
-
-export async function synthesizeSpeech(text: string, lang: string): Promise<Buffer | null> {
+export async function synthesizeSpeech(_text: string, _lang: string): Promise<Buffer | null> {
   return null;
 }
 
@@ -35,16 +27,7 @@ export async function resolveVideosAndAudio(mdxContent: string, targetLang: stri
     const attrsStr = videoMatch[1];
     
     // Parse attributes
-    const titleMatch = attrsStr.match(/title="([^"]+)"/);
-    const urlMatch = attrsStr.match(/url="([^"]+)"/);
-    const idMatch = attrsStr.match(/id="([^"]+)"/);
-    
-    const title = titleMatch ? titleMatch[1] : '';
-    const originalUrl = urlMatch ? urlMatch[1] : '';
-    const originalId = idMatch ? idMatch[1] : '';
-    
-    const hasDummyUrl = !originalUrl || originalUrl.includes('example.com') || originalUrl.includes('placeholder');
-    const hasDummyId = !originalId || originalId.startsWith('placeholder') || originalId.length !== 11;
+    const { title, originalUrl, originalId, hasDummyUrl, hasDummyId } = parseVideoTagAttrs(attrsStr);
     
     let needsResolution = hasDummyUrl || hasDummyId;
     if (!needsResolution && originalId) {
@@ -117,44 +100,7 @@ export async function resolveVideosAndAudio(mdxContent: string, targetLang: stri
       console.log(`[MEDIA-RESOLVER] Resolving audio track for: "${title}"`);
       
       // Step A: Search for real audio file on Wikimedia Commons first
-      let resolvedUrl = await fetchWikimediaAudio(title);
-      let audioBuffer: Buffer | null = null;
-      let mimeType = 'audio/mpeg';
-
-      if (resolvedUrl) {
-        try {
-          const dlRes = await fetchWithTimeout(resolvedUrl, {}, 6000);
-          if (dlRes.ok) {
-            audioBuffer = Buffer.from(await dlRes.arrayBuffer());
-            const contentType = dlRes.headers.get('content-type') || '';
-            if (contentType.includes('ogg') || resolvedUrl.endsWith('.ogg')) mimeType = 'audio/ogg';
-            else if (contentType.includes('wav') || resolvedUrl.endsWith('.wav')) mimeType = 'audio/wav';
-            else if (contentType.includes('audio/ogg') || resolvedUrl.endsWith('.oga')) mimeType = 'audio/ogg';
-          }
-        } catch (err) {
-          console.warn(`[MEDIA-RESOLVER] Failed to download real audio file from ${resolvedUrl}:`, err);
-        }
-      }
-
-      // Step A2: Search for real audio file on Archive.org
-      if (!audioBuffer) {
-        const archiveAudio = await fetchArchiveOrgMedia(title, 'audio');
-        if (archiveAudio?.url) {
-          resolvedUrl = archiveAudio.url;
-          try {
-            const dlRes = await fetchWithTimeout(resolvedUrl, {}, 6000);
-            if (dlRes.ok) {
-              audioBuffer = Buffer.from(await dlRes.arrayBuffer());
-              const contentType = dlRes.headers.get('content-type') || '';
-              if (contentType.includes('ogg') || resolvedUrl.endsWith('.ogg')) mimeType = 'audio/ogg';
-              else if (contentType.includes('wav') || resolvedUrl.endsWith('.wav')) mimeType = 'audio/wav';
-              else if (contentType.includes('audio/ogg') || resolvedUrl.endsWith('.oga')) mimeType = 'audio/ogg';
-            }
-          } catch (err) {
-            console.warn(`[MEDIA-RESOLVER] Failed to download audio file from archive.org (${resolvedUrl}):`, err);
-          }
-        }
-      }
+      let { audioBuffer, mimeType } = await resolveExternalAudioBuffer(title);
 
       // Step B: Lyria music generation — the AI audio equivalent of Imagen/Pollinations.
       const durationHint = attrsStr.match(/duration="([^"]+)"/)?.[1] || '30s';
@@ -199,4 +145,31 @@ export async function resolveVideosAndAudio(mdxContent: string, targetLang: stri
   }
 
   return updatedContent;
+}
+
+export function parseVideoTagAttrs(attrsStr: string) {
+  const title = attrsStr.match(/title="([^"]+)"/)?.[1] || '';
+  const originalUrl = attrsStr.match(/url="([^"]+)"/)?.[1] || '';
+  const originalId = attrsStr.match(/id="([^"]+)"/)?.[1] || '';
+  const hasDummyUrl = !originalUrl || originalUrl.includes('example.com') || originalUrl.includes('placeholder');
+  const hasDummyId = !originalId || originalId.startsWith('placeholder') || originalId.length !== 11;
+  return { title, originalUrl, originalId, hasDummyUrl, hasDummyId };
+}
+
+export async function resolveExternalAudioBuffer(title: string): Promise<{ audioBuffer: Buffer | null; mimeType: string }> {
+  let resolvedUrl = await fetchWikimediaAudio(title);
+  let audioBuffer: Buffer | null = null;
+  let mimeType = 'audio/mpeg';
+  if (resolvedUrl) {
+    const dl = await downloadAudioBuffer(resolvedUrl, 'audio');
+    if (dl) { audioBuffer = dl.buffer; mimeType = dl.mimeType; }
+  }
+  if (!audioBuffer) {
+    const archiveAudio = await fetchArchiveOrgMedia(title, 'audio');
+    if (archiveAudio?.url) {
+      const dl = await downloadAudioBuffer(archiveAudio.url, 'audio');
+      if (dl) { audioBuffer = dl.buffer; mimeType = dl.mimeType; }
+    }
+  }
+  return { audioBuffer, mimeType };
 }

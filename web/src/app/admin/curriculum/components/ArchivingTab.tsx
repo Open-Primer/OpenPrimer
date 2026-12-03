@@ -1,4 +1,5 @@
 "use client";
+import { ParameterNumberCard } from './shared/ParameterNumberCard';
 
 import React, { useState } from 'react';
 import { Database, Check, X } from 'lucide-react';
@@ -140,85 +141,38 @@ export const ArchivingTab: React.FC<ArchivingTabProps> = ({
               </div>
             </div>
 
-            {/* 3. Min Votes */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Min Votes")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Minimum reviews required to activate the low rating trigger.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  min="1"
-                  value={archiveMinVotes} 
-                  onChange={(e) => updateParameter('archiveMinVotes', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-pink-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Votes")}</span>
-              </div>
-            </div>
-
-            {/* 4. Min Revisions */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Min Revisions")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Minimum revision/version count a course must undergo before being eligible for quality-based archiving.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  min="1"
-                  value={archiveMinRevisions} 
-                  onChange={(e) => updateParameter('archiveMinRevisions', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-pink-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Revisions")}</span>
-              </div>
-            </div>
-
-            {/* 5. Auto-Approve Delay */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Auto-Approve Delay")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Cooldown delay in hours before an archival proposal is automatically approved.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  min="1"
-                  value={archiveDelayHours} 
-                  onChange={(e) => updateParameter('archiveDelayHours', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-pink-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Hours")}</span>
-              </div>
-            </div>
-
-            {/* 6. Log Retention Cooldown */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Log Retention Cooldown")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Retention period in days for historical archiving logs and stale refused proposals.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  min="1"
-                  value={archiveRetentionDays} 
-                  onChange={(e) => updateParameter('archiveRetentionDays', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-pink-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Days")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard
+              title={tr("Min Votes")}
+              description={tr("Minimum reviews required to activate the low rating trigger.")}
+              value={archiveMinVotes}
+              onChange={(v) => updateParameter('archiveMinVotes', String(v))}
+              unitLabel={tr("Votes")}
+              valueColorClass="text-pink-400"
+            />
+            <ParameterNumberCard
+              title={tr("Min Revisions")}
+              description={tr("Minimum revision/version count a course must undergo before being eligible for quality-based archiving.")}
+              value={archiveMinRevisions}
+              onChange={(v) => updateParameter('archiveMinRevisions', String(v))}
+              unitLabel={tr("Revisions")}
+              valueColorClass="text-pink-400"
+            />
+            <ParameterNumberCard
+              title={tr("Auto-Approve Delay")}
+              description={tr("Cooldown delay in hours before an archival proposal is automatically approved.")}
+              value={archiveDelayHours}
+              onChange={(v) => updateParameter('archiveDelayHours', String(v))}
+              unitLabel={tr("Hours")}
+              valueColorClass="text-pink-400"
+            />
+            <ParameterNumberCard
+              title={tr("Log Retention Cooldown")}
+              description={tr("Retention period in days for historical archiving logs and stale refused proposals.")}
+              value={archiveRetentionDays}
+              onChange={(v) => updateParameter('archiveRetentionDays', String(v))}
+              unitLabel={tr("Days")}
+              valueColorClass="text-pink-400"
+            />
           </div>
         </div>
       </div>

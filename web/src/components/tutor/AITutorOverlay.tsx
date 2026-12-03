@@ -189,7 +189,7 @@ export const AITutorOverlay = ({
               model: p.personalTutorModel || 'gpt-4o-mini'
             };
           }
-        } catch (e) {}
+        } catch (e) { console.debug('[components/tutor/AITutorOverlay.tsx] Non-fatal error:', e); }
       }
 
       const response = await fetch('/api/tutor/chat', {
@@ -222,7 +222,7 @@ export const AITutorOverlay = ({
           if (errData && errData.error) {
             errorMsg = errData.error;
           }
-        } catch (_) {}
+        } catch (_) { console.debug('[components/tutor/AITutorOverlay.tsx] Non-fatal error:', _); }
         throw new Error(errorMsg);
       }
 
@@ -263,7 +263,7 @@ export const AITutorOverlay = ({
                   return updated;
                 });
               }
-            } catch (err) {}
+            } catch (err) { console.debug('[components/tutor/AITutorOverlay.tsx] Non-fatal error:', err); }
           }
         }
       }

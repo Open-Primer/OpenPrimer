@@ -61,7 +61,7 @@ export const Quiz = ({
         try {
           const p = JSON.parse(savedProfile);
           setExtendTime(!!p.extendAssessmentTime);
-        } catch {}
+        } catch (_err) { console.debug('[components/mdx/Quiz.tsx] Non-fatal error:', _err); }
       }
     };
     handlePrefsChange();
@@ -219,7 +219,7 @@ export const Quiz = ({
           setAnswers(parsed);
           hasSavedAnswers = true;
           setIsStarted(true);
-        } catch {}
+        } catch (_err) { console.debug('[components/mdx/Quiz.tsx] Non-fatal error:', _err); }
       }
     }
 

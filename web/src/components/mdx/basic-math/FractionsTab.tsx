@@ -100,33 +100,7 @@ export const FractionsTab: React.FC<FractionsTabProps> = ({
         {/* SVG and Math info Side-by-Side */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
           <div className="p-4 rounded-2xl bg-slate-950/40 border border-slate-900 flex flex-col items-center justify-center min-h-[180px]">
-            <svg width="120" height="120" viewBox="0 0 100 100" className="transform -rotate-90 select-none">
-              <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" strokeWidth="1" />
-              {Array.from({ length: fracDen }).map((_, idx) => {
-                const angleSlice = 360 / fracDen;
-                const startAngle = idx * angleSlice;
-                const endAngle = (idx + 1) * angleSlice;
-                const isSelected = idx < fracNum;
-                const rad = Math.PI / 180;
-                const x1 = 50 + 44 * Math.cos(startAngle * rad);
-                const y1 = 50 + 44 * Math.sin(startAngle * rad);
-                const x2 = 50 + 44 * Math.cos(endAngle * rad);
-                const y2 = 50 + 44 * Math.sin(endAngle * rad);
-                const largeArcFlag = angleSlice > 180 ? 1 : 0;
-                const d = `M 50,50 L ${x1},${y1} A 44,44 0 ${largeArcFlag},1 ${x2},${y2} Z`;
-                return (
-                  <path
-                    key={idx}
-                    d={d}
-                    fill={isSelected ? '#6366f1' : '#1e293b'}
-                    stroke="#0f172a"
-                    strokeWidth="1.5"
-                    className="transition-all duration-300 hover:opacity-90 cursor-pointer"
-                    onClick={() => setFracNum(idx + 1 === fracNum ? idx : idx + 1)}
-                  />
-                );
-              })}
-            </svg>
+            <FractionPieSvg num={fracNum} den={fracDen} fillColor="#6366f1" onSelectNum={setFracNum} />
           </div>
           <div className="p-4 rounded-2xl border border-slate-800 bg-slate-900/10 flex flex-col items-center justify-center min-h-[180px]">
             <div className="flex flex-col items-center font-mono font-black text-3xl">
@@ -184,33 +158,7 @@ export const FractionsTab: React.FC<FractionsTabProps> = ({
           {/* SVG and Math info Side-by-Side */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
             <div className="p-4 rounded-2xl bg-slate-950/40 border border-slate-900 flex flex-col items-center justify-center min-h-[180px]">
-              <svg width="120" height="120" viewBox="0 0 100 100" className="transform -rotate-90 select-none">
-                <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" strokeWidth="1" />
-                {Array.from({ length: fracDenB }).map((_, idx) => {
-                  const angleSlice = 360 / fracDenB;
-                  const startAngle = idx * angleSlice;
-                  const endAngle = (idx + 1) * angleSlice;
-                  const isSelected = idx < fracNumB;
-                  const rad = Math.PI / 180;
-                  const x1 = 50 + 44 * Math.cos(startAngle * rad);
-                  const y1 = 50 + 44 * Math.sin(startAngle * rad);
-                  const x2 = 50 + 44 * Math.cos(endAngle * rad);
-                  const y2 = 50 + 44 * Math.sin(endAngle * rad);
-                  const largeArcFlag = angleSlice > 180 ? 1 : 0;
-                  const d = `M 50,50 L ${x1},${y1} A 44,44 0 ${largeArcFlag},1 ${x2},${y2} Z`;
-                  return (
-                    <path
-                      key={idx}
-                      d={d}
-                      fill={isSelected ? '#10b981' : '#1e293b'}
-                      stroke="#0f172a"
-                      strokeWidth="1.5"
-                      className="transition-all duration-300 hover:opacity-90 cursor-pointer"
-                      onClick={() => setFracNumB(idx + 1 === fracNumB ? idx : idx + 1)}
-                    />
-                  );
-                })}
-              </svg>
+              <FractionPieSvg num={fracNumB} den={fracDenB} fillColor="#10b981" onSelectNum={setFracNumB} />
             </div>
             <div className="p-4 rounded-2xl border border-slate-800 bg-slate-900/10 flex flex-col items-center justify-center min-h-[180px]">
               <div className="flex flex-col items-center font-mono font-black text-3xl">
@@ -279,3 +227,34 @@ export const FractionsTab: React.FC<FractionsTabProps> = ({
 
   );
 };
+
+function FractionPieSvg({ num, den, fillColor, onSelectNum }: { num: number; den: number; fillColor: string; onSelectNum: (n: number) => void }) {
+  return (
+    <svg width="120" height="120" viewBox="0 0 100 100" className="transform -rotate-90 select-none">
+      <circle cx="50" cy="50" r="45" fill="none" stroke="#334155" strokeWidth="1" />
+      {Array.from({ length: den }).map((_, idx) => {
+        const angleSlice = 360 / den;
+        const startAngle = idx * angleSlice;
+        const endAngle = (idx + 1) * angleSlice;
+        const rad = Math.PI / 180;
+        const x1 = 50 + 44 * Math.cos(startAngle * rad);
+        const y1 = 50 + 44 * Math.sin(startAngle * rad);
+        const x2 = 50 + 44 * Math.cos(endAngle * rad);
+        const y2 = 50 + 44 * Math.sin(endAngle * rad);
+        const largeArcFlag = angleSlice > 180 ? 1 : 0;
+        const d = `M 50,50 L ${x1},${y1} A 44,44 0 ${largeArcFlag},1 ${x2},${y2} Z`;
+        return (
+          <path
+            key={idx}
+            d={d}
+            fill={idx < num ? fillColor : '#1e293b'}
+            stroke="#0f172a"
+            strokeWidth="1.5"
+            className="transition-all duration-300 hover:opacity-90 cursor-pointer"
+            onClick={() => onSelectNum(idx + 1 === num ? idx : idx + 1)}
+          />
+        );
+      })}
+    </svg>
+  );
+}

@@ -1,3 +1,4 @@
+import { ParameterNumberCard } from './shared/ParameterNumberCard';
 "use client";
 
 import React, { useState } from 'react';
@@ -159,99 +160,19 @@ export const GenerationTab: React.FC<GenerationTabProps> = ({
             </div>
 
             {/* 2. Auto-Approve Delay */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Auto-Approve Delay")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("The cooldown period a proposal must remain visible to human review before the dynamic engine auto-promotes it.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={autoApproveDelayHours} 
-                  onChange={(e) => updateParameter('autoApproveDelayHours', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-emerald-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Hours")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Auto-Approve Delay")} description={tr("The cooldown period a proposal must remain visible to human review before the dynamic engine auto-promotes it.")} value={autoApproveDelayHours} onChange={(v) => updateParameter('autoApproveDelayHours', String(v))} unitLabel={tr("Hours")} valueColorClass="text-emerald-400" />
 
             {/* 3. Failure Threshold */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Failure Threshold")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("The minimum number of failed student search occurrences required for a query to be proposed.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={threshold} 
-                  onChange={(e) => updateParameter('threshold', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-blue-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Searches")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Failure Threshold")} description={tr("The minimum number of failed student search occurrences required for a query to be proposed.")} value={threshold} onChange={(v) => updateParameter('threshold', String(v))} unitLabel={tr("Searches")} valueColorClass="text-blue-400" />
 
             {/* 4. Validations Threshold */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Validations Threshold")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("The number of times a prerequisite course must be completed successfully before a next-level progression course is proposed.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={validationsThreshold} 
-                  onChange={(e) => updateParameter('validationsThreshold', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-violet-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Completions")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Validations Threshold")} description={tr("The number of times a prerequisite course must be completed successfully before a next-level progression course is proposed.")} value={validationsThreshold} onChange={(v) => updateParameter('validationsThreshold', String(v))} unitLabel={tr("Completions")} valueColorClass="text-violet-400" />
 
             {/* 5. Re-evaluation Interval */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Re-evaluation Interval")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("The number of days a refused proposal spends in the backlog before being purged from the database, allowing eventually a new proposal.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={reevaluationDays} 
-                  onChange={(e) => updateParameter('reevaluationDays', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-yellow-500 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Days")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Re-evaluation Interval")} description={tr("The number of days a refused proposal spends in the backlog before being purged from the database, allowing eventually a new proposal.")} value={reevaluationDays} onChange={(v) => updateParameter('reevaluationDays', String(v))} unitLabel={tr("Days")} valueColorClass="text-yellow-500" />
 
             {/* 6. Log Retention Limit */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Log Retention Limit")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("The maximum age (in days) of course feedbacks, failed searches, and translation requests logs before being automatically purged daily in the background.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={backlogRetention} 
-                  onChange={(e) => updateParameter('backlogRetention', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-blue-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Days")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Log Retention Limit")} description={tr("The maximum age (in days) of course feedbacks, failed searches, and translation requests logs before being automatically purged daily in the background.")} value={backlogRetention} onChange={(v) => updateParameter('backlogRetention', String(v))} unitLabel={tr("Days")} valueColorClass="text-blue-400" />
 
             {/* 7. Global Course Cap Limit */}
             <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all col-span-full md:col-span-2 lg:col-span-3">

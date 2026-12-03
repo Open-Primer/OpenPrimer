@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
     console.error('[SEARCH ERROR]', error);
     try {
       await dbService.addSearchHistoryEntry({ query, wasSuccessful: false, ipAddress: ip });
-    } catch (e) {}
+    } catch (e) { console.debug('[app/api/search/route.ts] Non-fatal error:', e); }
     return NextResponse.json({ error: 'Search failed' }, { status: 500 });
   }
 }

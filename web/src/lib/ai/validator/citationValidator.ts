@@ -229,34 +229,54 @@ export async function validateAndFixBibliography(mdx: string, targetLang: string
     ];
 
     if (!isVideo) {
-      if (isWikipedia) {
-        // Wikipedia Source Cascade: Wikipedia API first
+      const searchWiki = async (label: string) => {
         for (let attempt = 0; attempt < 3; attempt++) {
           if (networkDisabled) break;
           const query = queries[attempt];
           if (!query) continue;
           const searchVal = attempt === 0 ? wikiQuery : query;
-          console.log(`[BIBLIOGRAPHY VALIDATOR] Wikipedia Search Attempt ${attempt + 1}/3 with query: "${searchVal}"`);
+          console.log(`[BIBLIOGRAPHY VALIDATOR] ${label} Attempt ${attempt + 1}/3 with query: "${searchVal}"`);
           try {
             const wikiRes = await fetchWithTimeout(`https://${targetLang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(searchVal)}&limit=1&format=json`);
             if (wikiRes.ok) {
               const data = await wikiRes.json();
-              if (data && data[3] && data[3][0]) {
-                resolvedUrl = data[3][0];
-                resolvedTitle = data[1]?.[0] || refText;
+              if (data && data[3] && data[3][0]) { resolvedUrl = data[3][0]; resolvedTitle = data[1]?.[0] || refText; break; }
+            }
+          } catch (e: any) {
+            console.warn(`[BIBLIOGRAPHY VALIDATOR] ${label} attempt ${attempt + 1} failed:`, e);
+            if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) networkDisabled = true;
+          }
+        }
+      };
+      const searchCrossref = async (label: string) => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (networkDisabled) break;
+          const query = queries[attempt];
+          if (!query) continue;
+          console.log(`[BIBLIOGRAPHY VALIDATOR] ${label} Attempt ${attempt + 1}/3 with query: "${query}"`);
+          try {
+            const searchRes = await fetchWithTimeout(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=1`);
+            if (searchRes.ok) {
+              const data = await searchRes.json();
+              const item = data.message?.items?.[0];
+              if (item && item.DOI) {
+                resolvedUrl = `https://doi.org/${item.DOI}`;
+                const cleanTitle = item.title?.[0] || refText;
+                const cleanAuthor = item.author?.[0]?.family ? `by ${item.author[0].family}` : '';
+                resolvedTitle = `${cleanTitle} ${cleanAuthor}`.trim();
+                if (!resolvedTitle.endsWith('.')) resolvedTitle += '.';
                 break;
               }
             }
           } catch (e: any) {
-            console.warn(`[BIBLIOGRAPHY VALIDATOR] Wikipedia search attempt ${attempt + 1} failed:`, e);
-            if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) {
-              console.warn(`[BIBLIOGRAPHY VALIDATOR] Network error/timeout. Disabling future network validations.`);
-              networkDisabled = true;
-            }
+            console.warn(`[BIBLIOGRAPHY VALIDATOR] ${label} attempt ${attempt + 1} failed:`, e);
+            if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) networkDisabled = true;
           }
         }
+      };
+      if (isWikipedia) {
+        await searchWiki('Wikipedia Search');
       } else if (isBook) {
-        // Book Source Cascade: Google Books -> Crossref
         for (let attempt = 0; attempt < 3; attempt++) {
           if (networkDisabled) break;
           const query = queries[attempt];
@@ -276,100 +296,13 @@ export async function validateAndFixBibliography(mdx: string, targetLang: string
             }
           } catch (e: any) {
             console.warn(`[BIBLIOGRAPHY VALIDATOR] Google Books attempt ${attempt + 1} failed:`, e);
-            if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) {
-              console.warn(`[BIBLIOGRAPHY VALIDATOR] Network error/timeout. Disabling future network validations.`);
-              networkDisabled = true;
-            }
+            if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) networkDisabled = true;
           }
         }
-
-        // Secondary fallback to Crossref for Books
-        if (!resolvedUrl && !networkDisabled) {
-          for (let attempt = 0; attempt < 3; attempt++) {
-            if (networkDisabled) break;
-            const query = queries[attempt];
-            if (!query) continue;
-            console.log(`[BIBLIOGRAPHY VALIDATOR] Crossref fallback for Book Attempt ${attempt + 1}/3 with query: "${query}"`);
-            try {
-              const searchRes = await fetchWithTimeout(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=1`);
-              if (searchRes.ok) {
-                const data = await searchRes.json();
-                const item = data.message?.items?.[0];
-                if (item && item.DOI) {
-                  resolvedUrl = `https://doi.org/${item.DOI}`;
-                  const cleanTitle = item.title?.[0] || refText;
-                  const cleanAuthor = item.author?.[0]?.family ? `by ${item.author[0].family}` : '';
-                  resolvedTitle = `${cleanTitle} ${cleanAuthor}`.trim();
-                  if (!resolvedTitle.endsWith('.')) resolvedTitle += '.';
-                  break;
-                }
-              }
-            } catch (e: any) {
-              console.warn(`[BIBLIOGRAPHY VALIDATOR] Crossref fallback for book failed:`, e);
-              if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) {
-                console.warn(`[BIBLIOGRAPHY VALIDATOR] Network error/timeout. Disabling future network validations.`);
-                networkDisabled = true;
-              }
-            }
-          }
-        }
+        if (!resolvedUrl && !networkDisabled) await searchCrossref('Crossref fallback for Book');
       } else {
-        // Scholarly/Journal/Web Source Cascade: Crossref -> Wikipedia
-        for (let attempt = 0; attempt < 3; attempt++) {
-          if (networkDisabled) break;
-          const query = queries[attempt];
-          if (!query) continue;
-          console.log(`[BIBLIOGRAPHY VALIDATOR] Crossref Search Attempt ${attempt + 1}/3 with query: "${query}"`);
-          try {
-            const searchRes = await fetchWithTimeout(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=1`);
-            if (searchRes.ok) {
-              const data = await searchRes.json();
-              const item = data.message?.items?.[0];
-              if (item && item.DOI) {
-                resolvedUrl = `https://doi.org/${item.DOI}`;
-                const cleanTitle = item.title?.[0] || refText;
-                const cleanAuthor = item.author?.[0]?.family ? `by ${item.author[0].family}` : '';
-                resolvedTitle = `${cleanTitle} ${cleanAuthor}`.trim();
-                if (!resolvedTitle.endsWith('.')) resolvedTitle += '.';
-                break;
-              }
-            }
-          } catch (e: any) {
-            console.warn(`[BIBLIOGRAPHY VALIDATOR] Crossref search attempt ${attempt + 1} failed:`, e);
-            if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) {
-              console.warn(`[BIBLIOGRAPHY VALIDATOR] Network error/timeout. Disabling future network validations.`);
-              networkDisabled = true;
-            }
-          }
-        }
-
-        // Secondary fallback to Wikipedia for Scholarly/Journal/Web sources
-        if (!resolvedUrl && !networkDisabled) {
-          for (let attempt = 0; attempt < 3; attempt++) {
-            if (networkDisabled) break;
-            const query = queries[attempt];
-            if (!query) continue;
-            const searchVal = attempt === 0 ? wikiQuery : query;
-            console.log(`[BIBLIOGRAPHY VALIDATOR] Wikipedia fallback for Scholarly Attempt ${attempt + 1}/3 with query: "${searchVal}"`);
-            try {
-              const wikiRes = await fetchWithTimeout(`https://${targetLang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(searchVal)}&limit=1&format=json`);
-              if (wikiRes.ok) {
-                const data = await wikiRes.json();
-                if (data && data[3] && data[3][0]) {
-                  resolvedUrl = data[3][0];
-                  resolvedTitle = data[1]?.[0] || refText;
-                  break;
-                }
-              }
-            } catch (e: any) {
-              console.warn(`[BIBLIOGRAPHY VALIDATOR] Wikipedia fallback for scholarly failed:`, e);
-              if (e && (e.name === 'AbortError' || e.message?.includes('fetch failed'))) {
-                console.warn(`[BIBLIOGRAPHY VALIDATOR] Network error/timeout. Disabling future network validations.`);
-                networkDisabled = true;
-              }
-            }
-          }
-        }
+        await searchCrossref('Crossref Search');
+        if (!resolvedUrl && !networkDisabled) await searchWiki('Wikipedia fallback for Scholarly');
       }
     }
 

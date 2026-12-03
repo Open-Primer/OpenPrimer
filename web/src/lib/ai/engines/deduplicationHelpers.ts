@@ -1,3 +1,4 @@
+import { withProtectedMarkdownCode } from './coreUtils';
 import { supabaseAdmin } from '@/lib/supabase';
 import { isFactualMedia } from '../../media-resolver';
 
@@ -387,45 +388,13 @@ export async function deduplicateLessonWidgetsAndReferences(
 }
 
 export function healNarrativeCitations(text: string): string {
-  if (!text) return text;
-
-  // 1. Temporarily extract and replace code blocks (```...```) to avoid corrupting code
-  const codeBlocks: string[] = [];
-  let processed = text.replace(/```[\s\S]*?```/g, (match) => {
-    codeBlocks.push(match);
-    return `__CODE_BLOCK_PLACEHOLDER_${codeBlocks.length - 1}__`;
+  return withProtectedMarkdownCode(text, (processed) => {
+    let out = processed.replace(/\[ref[-_:]?\s*(\d+)\s*\]/gi, '[[WIDGET:Reference:$1]]');
+    out = out.replace(/\[\s*(\d+)\s*\]\s*\(\s*#ref-\1\s*\)/gi, '[[WIDGET:Reference:$1]]');
+    out = out.replace(/\[\[?\s*WIDGET\s*:\s*(?:reference|referecne|citation|cite)\s*:\s*(\d+)\s*\]\]?/gi, '[[WIDGET:Reference:$1]]');
+    out = out.replace(/(^|[^a-zA-Z0-9$_])\[(\d+)\]/g, '$1[[WIDGET:Reference:$2]]');
+    return out;
   });
-
-  // 2. Temporarily extract and replace inline code (`...`)
-  const inlineCodes: string[] = [];
-  processed = processed.replace(/`[^`\n]+`/g, (match) => {
-    inlineCodes.push(match);
-    return `__INLINE_CODE_PLACEHOLDER_${inlineCodes.length - 1}__`;
-  });
-
-  // 3. Heal the standard citation patterns
-  // Convert [ref1], [ref-1], [ref_1], [ref:1] -> [[WIDGET:Reference:1]]
-  processed = processed.replace(/\[ref[-_:]?\s*(\d+)\s*\]/gi, '[[WIDGET:Reference:$1]]');
-  
-  // Convert standard WIDGET formats like [[WIDGET:reference:1]] -> [[WIDGET:Reference:1]]
-  processed = processed.replace(/\[\s*(\d+)\s*\]\s*\(\s*#ref-\1\s*\)/gi, '[[WIDGET:Reference:$1]]');
-  processed = processed.replace(/\[\[?\s*WIDGET\s*:\s*(?:reference|referecne|citation|cite)\s*:\s*(\d+)\s*\]\]?/gi, '[[WIDGET:Reference:$1]]');
-
-  // Convert raw stand-alone digits inside brackets like [1], [2] safely to [[WIDGET:Reference:1]]
-  // (avoiding array indices or math ranges by requiring preceding non-alphanumeric boundaries)
-  processed = processed.replace(/(^|[^a-zA-Z0-9$_])\[(\d+)\]/g, '$1[[WIDGET:Reference:$2]]');
-
-  // 4. Restore inline code
-  processed = processed.replace(/__INLINE_CODE_PLACEHOLDER_(\d+)__/g, (match, idx) => {
-    return inlineCodes[parseInt(idx, 10)];
-  });
-
-  // 5. Restore code blocks
-  processed = processed.replace(/__CODE_BLOCK_PLACEHOLDER_(\d+)__/g, (match, idx) => {
-    return codeBlocks[parseInt(idx, 10)];
-  });
-
-  return processed;
 }
 
 export function cleanImproperQuotes(str: string): string {

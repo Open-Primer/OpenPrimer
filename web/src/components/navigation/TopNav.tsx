@@ -1,4 +1,5 @@
 "use client";
+import { sortLanguagesWithActiveFirst, ThemeModeButtonGroup, EnrollmentSuccessToast } from './navigationHelpers';
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -65,7 +66,7 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
             if (saved) {
               try {
                 tempEnrolledIds = JSON.parse(saved);
-              } catch (e) {}
+              } catch (e) { console.debug('[components/navigation/TopNav.tsx] Non-fatal error:', e); }
             }
           } else {
             const savedProfile = localStorage.getItem('op_user_profile');
@@ -78,7 +79,7 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
                     tempEnrolledIds = progressData.activeModules.map((m: any) => m.id);
                   }
                 }
-              } catch (e) {}
+              } catch (e) { console.debug('[components/navigation/TopNav.tsx] Non-fatal error:', e); }
             }
           }
           
@@ -166,15 +167,7 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
   const t = UI_STRINGS[lang.toUpperCase() as keyof typeof UI_STRINGS] || UI_STRINGS.EN;
 
   // Sort languages alphabetically (by label) and put the currently active language at the top of the list
-  const sortedLanguages = [...languages].sort((a, b) => {
-    const aIsSelected = a.code.toUpperCase() === lang.toUpperCase();
-    const bIsSelected = b.code.toUpperCase() === lang.toUpperCase();
-    
-    if (aIsSelected) return -1;
-    if (bIsSelected) return 1;
-    
-    return a.label.localeCompare(b.label, lang.toLowerCase());
-  });
+  const sortedLanguages = sortLanguagesWithActiveFirst(languages, lang);
 
   const handleAuthClick = (mode: 'login' | 'signup') => {
     if (typeof window !== 'undefined') {
@@ -274,7 +267,7 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
         const profile = JSON.parse(profileStr);
         profile.preferredTheme = modeKey;
         localStorage.setItem('op_user_profile', JSON.stringify(profile));
-      } catch (e) {}
+      } catch (e) { console.debug('[components/navigation/TopNav.tsx] Non-fatal error:', e); }
     }
     
     // Call dynamic page setting if defined
@@ -298,7 +291,7 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
         const profile = JSON.parse(profileStr);
         profile.preferredLang = code.toLowerCase();
         localStorage.setItem('op_user_profile', JSON.stringify(profile));
-      } catch (e) {}
+      } catch (e) { console.debug('[components/navigation/TopNav.tsx] Non-fatal error:', e); }
     }
     
     if (onLangChange) onLangChange(code);
@@ -432,22 +425,12 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
           </AnimatePresence>
         </div>
 
-        <div className="flex items-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-2xl mr-2">
-          {['Default', 'Paper', 'Focus'].map(mode => {
-            const modeKey = mode === 'Default' ? 'dark' : mode.toLowerCase();
-            const active = readingMode === modeKey || (modeKey === 'dark' && readingMode === 'default');
-            const modeLabel = mode === 'Default' ? t.mode_default : mode === 'Paper' ? t.mode_paper : t.mode_focus;
-            return (
-              <button 
-                key={mode}
-                onClick={() => handleThemeSelect(modeKey)}
-                className={`px-3 py-1.5 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all ${active ? 'bg-blue-600 text-white shadow-md' : 'text-slate-500 hover:text-white hover:bg-slate-800'}`}
-              >
-                {modeLabel}
-              </button>
-            );
-          })}
-        </div>
+        <ThemeModeButtonGroup
+          readingMode={readingMode}
+          onSelect={handleThemeSelect}
+          labels={{ default: t.mode_default, paper: t.mode_paper, focus: t.mode_focus }}
+          className="mr-2"
+        />
 
 
 
@@ -533,7 +516,7 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
                 try {
                   const p = JSON.parse(savedProfile);
                   if (p.id) userId = p.id;
-                } catch (err) {}
+                } catch (err) { console.debug('[components/navigation/TopNav.tsx] Non-fatal error:', err); }
               }
               await dbService.enrollInCourse(userId, targetCourse.id);
               setEnrolledIds(prev => [...prev, targetCourse.id]);
@@ -555,21 +538,10 @@ export const TopNav = ({ toggleSidebar, isCoursePage = false, showReadingModeSel
         onClose={() => setIsSettingsOpen(false)}
       />
 
-      <AnimatePresence>
-        {enrollmentSuccess && (
-          <motion.div 
-            initial={{ opacity: 0, y: -20, x: "-50%" }}
-            animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className="fixed top-24 left-1/2 px-6 py-3.5 rounded-full bg-slate-900/90 border border-emerald-500/30 shadow-2xl flex items-center gap-3 z-[12000] backdrop-blur-xl"
-          >
-            <CheckCircle className="w-4 h-4 text-emerald-400 animate-pulse" />
-            <span className="text-xs font-bold text-slate-100 tracking-wide">
-              {lang.toUpperCase() === 'FR' ? 'Inscription Réussie !' : 'Enrollment Successful!'}
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <EnrollmentSuccessToast
+        visible={enrollmentSuccess}
+        message={lang.toUpperCase() === 'FR' ? 'Inscription Réussie !' : 'Enrollment Successful!'}
+      />
     </>
   );
 };

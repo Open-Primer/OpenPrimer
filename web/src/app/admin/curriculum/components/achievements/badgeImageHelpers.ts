@@ -93,41 +93,7 @@ import React from 'react';
     if (iconKey.startsWith('data:image') || iconKey.startsWith('http')) {
       return await resizeAndStandardizeImage(iconKey);
     }
-    
-    const styled = BADGE_LIBRARY.find((b: any) => b.id === iconKey);
-    if (styled) {
-      try {
-        const svgContent = getLucideIconPath(styled.iconName);
-        const [c1, c2] = getGradientColors(styled.gradient);
-        const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${c1}" />
-      <stop offset="100%" stop-color="${c2}" />
-    </linearGradient>
-  </defs>
-  <rect x="0" y="0" width="24" height="24" rx="6" fill="url(#bgGrad)" />
-  <g transform="translate(4, 4) scale(0.66)">
-    ${svgContent}
-  </g>
-</svg>`;
-        const svgBase64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgString)));
-        return svgBase64;
-      } catch (e) {
-        console.error("Failed to generate Base64 for library icon", e);
-      }
-    }
-
-    try {
-      const svgString = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="0" y="0" width="24" height="24" rx="6" fill="#8b5cf6" />
-  <circle cx="12" cy="12" r="5" stroke="white" stroke-width="2"/>
-</svg>`;
-      const svgBase64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgString)));
-      return svgBase64;
-    } catch (e) {
-      return iconKey;
-    }
+    return resolveBadgeIconToBase64Sync(iconKey);
   };
 
   export const resolveBadgeIconToBase64Sync = (iconKey: string): string => {

@@ -1,7 +1,7 @@
 export async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs: number = 3500): Promise<Response> {
   const controller = new AbortController();
   const id = setTimeout(() => {
-    try { controller.abort(); } catch {}
+    try { controller.abort(); } catch (_err) { console.debug('[lib/ai/validator/urlReachability.ts] Non-fatal error:', _err); }
   }, timeoutMs);
 
   try {
@@ -20,7 +20,7 @@ export async function fetchWithTimeout(url: string, options: RequestInit = {}, t
 export async function isUrlReachable(url: string, timeoutMs: number = 3500): Promise<boolean> {
   const controller = new AbortController();
   const id = setTimeout(() => {
-    try { controller.abort(); } catch {}
+    try { controller.abort(); } catch (_err) { console.debug('[lib/ai/validator/urlReachability.ts] Non-fatal error:', _err); }
   }, timeoutMs);
 
   const fetchPromise = fetch(url, {

@@ -1,3 +1,4 @@
+import { searchWikidataEntities } from './wikidata-sparql';
 import {
   loadCache,
   saveCache,
@@ -22,15 +23,9 @@ async function resolveResourceViaWikidata(
   lang: string = 'en'
 ): Promise<ResolvedResource | null> {
   const targetLang = lang.toLowerCase().split('-')[0];
-  const langs = targetLang === 'en' ? ['en'] : [targetLang, 'en'];
-
-  let searchData = null;
-  for (const l of langs) {
-    const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=${l}&format=json&type=item&limit=5`;
-    searchData = await fetchJson(searchUrl);
-    if (searchData?.search?.length) break;
-  }
-  if (!searchData?.search?.length) return null;
+  const searchResults = await searchWikidataEntities(name, lang);
+  if (!searchResults) return null;
+  const searchData = { search: searchResults };
 
   const entry = searchData.search[0];
   const qid = entry.id;

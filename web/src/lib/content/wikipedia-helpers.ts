@@ -22,7 +22,7 @@ ${text}`;
       if (cleanRes.length < text.length * 0.2) return text;
       return cleanRes;
     }
-  } catch (_) {}
+  } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
   return text;
 }
 
@@ -288,7 +288,7 @@ async function fetchSearchFirstMatchTitle(name: string, lang: string, type: stri
         }
       }
     }
-  } catch (e) {}
+  } catch (e) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', e); }
   return null;
 }
 
@@ -348,7 +348,7 @@ export async function resolveWikiDetails(
         if (actionRes && actionRes.summary && actionRes.summary.length > result.summary.length) {
           result.summary = actionRes.summary;
         }
-      } catch (_) {}
+      } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
     }
     if (type === 'person' || type === 'character') {
       if (!result.dates) {
@@ -360,7 +360,7 @@ export async function resolveWikiDetails(
           if (actionRes && actionRes.summary) {
             result.dates = extractDatesOrCentury(actionRes.summary, actionRes.summary);
           }
-        } catch (_) {}
+        } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
       }
     }
     wikipediaCacheExtended[cacheKey] = { ...result, fetchedAt: Date.now() };
@@ -399,7 +399,7 @@ export async function resolveWikiDetails(
   try {
     const r = await fetchWikiDetailsFromActionApi(resolvedTitle, langCode);
     if (r) return await commit(r);
-  } catch (_) {}
+  } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
 
   // Stage 3: Interlanguage links (originalLang -> activeLang)
   if (origLang !== langCode) {
@@ -421,7 +421,7 @@ export async function resolveWikiDetails(
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
   }
 
   // Stage 3b: EN langlinks
@@ -456,7 +456,7 @@ export async function resolveWikiDetails(
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
   }
 
   // Stage 4: Fallback to original Lang
@@ -471,7 +471,7 @@ export async function resolveWikiDetails(
         r.url = `https://translate.google.com/translate?sl=${origLang}&tl=${langCode}&u=${encodeURIComponent(r.url || '')}`;
         return await commit(r);
       }
-    } catch (_) {}
+    } catch (_) { console.debug('[lib/content/wikipedia-helpers.ts] Non-fatal error:', _); }
   }
 
   return null;

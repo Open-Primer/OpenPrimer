@@ -1,5 +1,6 @@
 "use client";
 
+import { decodeBase64JsonItems } from './elements/mdxHelpers';
 import React, { useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { STATIC_UI_STRINGS } from '@/lib/translations';
@@ -61,19 +62,7 @@ export function References({ itemsBase64, items: directItems }: ReferencesProps)
 
   const [sortOrder, setSortOrder] = useState<'appearance' | 'alphabetical'>('appearance');
 
-  let parsedItems: ReferenceItem[] = directItems || [];
-  if (itemsBase64) {
-    try {
-      const binary = typeof window !== 'undefined'
-        ? window.atob(itemsBase64)
-        : Buffer.from(itemsBase64, 'base64').toString('binary');
-      const percentEncoded = binary.split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('');
-      const decoded = decodeURIComponent(percentEncoded);
-      parsedItems = JSON.parse(decoded);
-    } catch (e) {
-      console.error("Failed to decode references itemsBase64:", e);
-    }
-  }
+  const parsedItems: ReferenceItem[] = decodeBase64JsonItems<ReferenceItem>(itemsBase64, directItems || [], 'References');
 
   if (parsedItems.length === 0) {
     return null;

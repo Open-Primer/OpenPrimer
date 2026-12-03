@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
+import { InteractiveExerciseHeader } from './evaluation/InteractiveExerciseHeader';
 import { Check, X, RefreshCw, Sparkles, AlertCircle, HelpCircle, GripVertical } from 'lucide-react';
 
 interface CardSortStrings {
@@ -365,44 +366,16 @@ export const CardSort: React.FC<CardSortProps> = ({ pairs, pairsString }) => {
       <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-72 h-72 bg-violet-500/10 dark:bg-violet-500/5 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 relative z-10 border-b border-slate-900/10 dark:border-slate-800/40 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-              <Sparkles className="w-4 h-4 animate-pulse" />
-            </span>
-            <h3 className="text-lg md:text-xl font-bold text-slate-800 dark:text-slate-100 font-sans tracking-tight">
-              {t.title}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-wide uppercase">
-            {t.subtitle}
-          </p>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-full bg-slate-200/50 dark:bg-slate-800/50 border border-slate-900/5 dark:border-slate-700/50 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>{t.score}:</span>
-            <span className="text-indigo-600 dark:text-indigo-400 font-extrabold text-sm">
-              {Object.keys(matchedIds).length} / {resolvedPairs.length}
-            </span>
-          </div>
-
-          <button 
-            onClick={initializeGame}
-            className="p-1.5 hover:p-2 rounded-xl border border-slate-950/10 dark:border-slate-700/60 bg-white/40 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all duration-200 hover:rotate-180"
-            title={t.reset}
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Instructions */}
-      <p className="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed relative z-10 font-medium">
-        {t.instructions}
-      </p>
+      <InteractiveExerciseHeader
+        title={t.title}
+        subtitle={t.subtitle}
+        scoreLabel={t.score}
+        scoreValue={`${Object.keys(matchedIds).length} / ${resolvedPairs.length}`}
+        retryTitle={t.reset}
+        instructions={t.instructions}
+        onReset={initializeGame}
+        accentClass="text-indigo-600 dark:text-indigo-400"
+      />
 
       {/* The Associative Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 relative z-10">

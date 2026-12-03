@@ -1,3 +1,4 @@
+import { prepareHiDpiCanvasFrame } from './elements/canvasHelpers';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { RotateCcw, Eye, Play, Pause, Atom, Sparkles, CircleDot, RotateCw, ZoomOut, ZoomIn } from 'lucide-react';
@@ -115,18 +116,7 @@ export const QuantumOrbitalExplorer = ({
     let animId: number;
 
     const render = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        ctx.scale(dpr, dpr);
-      }
-
-      const canvasWidth = rect.width;
-      const canvasHeight = rect.height;
-
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      const { width: canvasWidth, height: canvasHeight } = prepareHiDpiCanvasFrame(canvas, ctx);
 
       // Background grid lines (blueprint scientific grid)
       ctx.strokeStyle = 'rgba(51, 65, 85, 0.06)';

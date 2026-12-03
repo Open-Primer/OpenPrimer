@@ -1,4 +1,5 @@
 "use client";
+import { ParameterNumberCard } from './shared/ParameterNumberCard';
 
 import React, { useState } from 'react';
 import { Sparkles, Check, X } from 'lucide-react';
@@ -136,81 +137,38 @@ export const RevisionTab: React.FC<RevisionTabProps> = ({
               </div>
             </div>
 
-            {/* 2. Min Votes */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Min Votes")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Minimum reviews required to activate the low rating trigger.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={revMinVotes} 
-                  onChange={(e) => updateParameter('revMinVotes', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-blue-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Reviews")}</span>
-              </div>
-            </div>
-
-            {/* 3. Min Reports */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Min Reports")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Required concordant error reports to trigger a target chapter revision.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={revMinReports} 
-                  onChange={(e) => updateParameter('revMinReports', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-emerald-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Reports")}</span>
-              </div>
-            </div>
-
-            {/* 4. Auto-Approve Delay */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Auto-Approve Delay")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Cooldown delay in hours before a proposal is automatically approved and built.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={autoRevisionDelayHours} 
-                  onChange={(e) => updateParameter('autoRevisionDelayHours', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-purple-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Hours")}</span>
-              </div>
-            </div>
-
-            {/* 5. Re-evaluation Days */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Log Retention Cooldown")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Retention period in days for historical feedbacks and stale refused proposals.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={revRetentionDays} 
-                  onChange={(e) => updateParameter('revRetentionDays', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-pink-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Days")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard
+              title={tr("Min Votes")}
+              description={tr("Minimum reviews required to activate the low rating trigger.")}
+              value={revMinVotes}
+              onChange={(v) => updateParameter('revMinVotes', String(v))}
+              unitLabel={tr("Reviews")}
+              valueColorClass="text-blue-400"
+            />
+            <ParameterNumberCard
+              title={tr("Min Reports")}
+              description={tr("Required concordant error reports to trigger a target chapter revision.")}
+              value={revMinReports}
+              onChange={(v) => updateParameter('revMinReports', String(v))}
+              unitLabel={tr("Reports")}
+              valueColorClass="text-emerald-400"
+            />
+            <ParameterNumberCard
+              title={tr("Auto-Approve Delay")}
+              description={tr("Cooldown delay in hours before a proposal is automatically approved and built.")}
+              value={autoRevisionDelayHours}
+              onChange={(v) => updateParameter('autoRevisionDelayHours', String(v))}
+              unitLabel={tr("Hours")}
+              valueColorClass="text-purple-400"
+            />
+            <ParameterNumberCard
+              title={tr("Log Retention Cooldown")}
+              description={tr("Retention period in days for historical feedbacks and stale refused proposals.")}
+              value={revRetentionDays}
+              onChange={(v) => updateParameter('revRetentionDays', String(v))}
+              unitLabel={tr("Days")}
+              valueColorClass="text-pink-400"
+            />
           </div>
         </div>
       </div>

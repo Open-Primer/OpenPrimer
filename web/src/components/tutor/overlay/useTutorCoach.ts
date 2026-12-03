@@ -36,7 +36,7 @@ export function useTutorCoach({
         try {
           const p = JSON.parse(savedProfile);
           if (p.id) userId = p.id;
-        } catch (e) {}
+        } catch (e) { console.debug('[components/tutor/overlay/useTutorCoach.ts] Non-fatal error:', e); }
       }
 
       try {
@@ -99,7 +99,7 @@ export function useTutorCoach({
                 }
               }
             }
-          } catch (e) {}
+          } catch (e) { console.debug('[components/tutor/overlay/useTutorCoach.ts] Non-fatal error:', e); }
         }
         return { pre: preScore, post: postScore };
       };

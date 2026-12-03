@@ -1,30 +1,17 @@
 import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
   MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
   TranslationRequestEntry,
   RefusedCourseEntry,
   RefusedTranslationEntry,
   RefusedRevisionEntry,
   TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole,
-  ReportCluster
+  ContactFeedback
 } from '../types';
 import {
   getMockCourses,
   setMockCourses,
   getUsers,
   setUsersList,
-  getAchievementsList,
-  setAchievementsList,
   getTutorPersonalitiesList,
   setTutorPersonalitiesList,
   getTranslationRequestsList,
@@ -37,35 +24,15 @@ import {
   setRefusedRevisionsList,
   getAgentMetricsList,
   setAgentMetricsList,
-  getCourseFeedbacks,
-  setCourseFeedbacks,
-  getCourseCompletionsList,
-  setCourseCompletionsList,
   getContactFeedbacksList,
   setContactFeedbacksList,
-  getSearchHistoryList,
-  setSearchHistoryList,
-  getReportClusters,
-  setReportClusters,
-  getAvailableLanguagesList,
-  setAvailableLanguagesList,
-  getTranslationEmailsList,
-  setTranslationEmailsList,
-  getSystemParametersList,
-  setSystemParametersList,
   setLocalStorageItem,
-  purgePipelineAndRequestsForCourseOrCurriculum,
   addCourseTombstone,
   removeCourseTombstone
 } from '../state-store';
-import {
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  mockDatabaseProviderHash,
-  getCanonicalCourseId
-} from '../helpers';
-import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
+
+
+
 import { cleanPathSegment } from '../../translations';
 
 
@@ -274,7 +241,7 @@ export const mockCatalogTelemetryMethods = {
       if (stored) {
         try {
           setRefusedCoursesList(JSON.parse(stored));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-catalog-telemetry.ts] Non-fatal error:', e); }
       }
     }
     return { data: getRefusedCoursesList(), error: null };
@@ -306,7 +273,7 @@ export const mockCatalogTelemetryMethods = {
       if (stored) {
         try {
           setRefusedTranslationsList(JSON.parse(stored));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-catalog-telemetry.ts] Non-fatal error:', e); }
       }
     }
     return { data: getRefusedTranslationsList(), error: null };

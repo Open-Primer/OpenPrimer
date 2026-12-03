@@ -191,3 +191,25 @@ export const CHART_STRINGS = {
     },
   };
 ;
+
+export interface CartesianChartProps {
+  normalized: any;
+  chartWidth: number;
+  chartHeight: number;
+  width: number;
+  height: number;
+  paddingLeft: number;
+  paddingRight: number;
+  paddingTop: number;
+  paddingBottom: number;
+  maxValue?: number;
+  unit?: string;
+  getYCoord: (val: number) => number;
+  hoveredItem: any;
+  setHoveredItem: (item: any) => void;
+  tooltipPos: any;
+  setTooltipPos: (pos: any) => void;
+  totalSum: number;
+  t: any;
+  [key: string]: any;
+}

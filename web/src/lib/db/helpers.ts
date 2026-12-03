@@ -1,3 +1,4 @@
+import { sanitizeString, detectPromptInjection, isSpam } from '../security';
 import {
   isConnectionFailure,
   handleDatabaseError,
@@ -479,3 +480,122 @@ export function generatePedagogicalSummary(
   return '';
 }
 
+
+export function mapSupabaseCourseRow(c: any, defaultEcts: number = 0): any {
+  return {
+    id: c.id,
+    title: c.title,
+    slug: c.slug,
+    level: c.level,
+    subject: c.subject,
+    description: c.description,
+    languages: c.languages || [],
+    langs: c.languages || [],
+    ects: c.ects || defaultEcts,
+    credits: (c.ects || 6) * 100,
+    popularity: c.popularity || 0,
+    is_active: c.is_active,
+    isActive: c.is_active,
+    archivingLevel: c.archiving_level || 0,
+    archivedLanguages: c.archived_languages || [],
+    ratingCount: c.rating_count || 0,
+    averageRating: Number(c.average_rating) || 0,
+    validationsThreshold: c.validations_threshold || 5,
+    created_at: c.created_at,
+    isCurriculum: c.is_curriculum || false,
+    childCourses: c.child_courses || [],
+    translations: c.translations || {},
+    version: c.version || 'v1.0.0',
+    last_revision_date: c.last_revision_date || c.created_at || null
+  };
+}
+
+export function isCourseVersionNewer(
+  sib: any,
+  targetCourse: any,
+  courseId: number,
+  getBaseSlug: (s: string) => string,
+  parseVer: (v: string) => number[]
+): boolean {
+  if (sib.id === courseId) return false;
+  if (getBaseSlug(sib.slug) !== getBaseSlug(targetCourse.slug)) return false;
+  const sibParsed = parseVer(sib.version || sib.version_string || '');
+  const targetParsed = parseVer(targetCourse.version || targetCourse.version_string || '');
+  const maxLen = Math.max(sibParsed.length, targetParsed.length);
+  for (let i = 0; i < maxLen; i++) {
+    const sibNum = sibParsed[i] || 0;
+    const targetNum = targetParsed[i] || 0;
+    if (sibNum > targetNum) return true;
+    if (sibNum < targetNum) return false;
+  }
+  if (sib.created_at && targetCourse.created_at) {
+    if (new Date(sib.created_at).getTime() > new Date(targetCourse.created_at).getTime()) return true;
+  }
+  return sib.id > targetCourse.id;
+}
+
+export function validateAndPrepareReport(course: string, page: string, comment: string) {
+  if (comment && comment.trim() && (isSpam(comment) || detectPromptInjection(comment))) {
+    return { error: new Error('Flagged as spam or unsafe content') } as const;
+  }
+  const cleanComment = sanitizeString(comment);
+  const cleanCourse = sanitizeString(course);
+  const cleanPage = sanitizeString(page);
+  const issueSummary = cleanComment ? `Page: ${cleanPage}. Comment: ${cleanComment}` : `Page: ${cleanPage}. General report.`;
+  return { error: null, cleanComment, cleanCourse, cleanPage, issueSummary } as const;
+}
+
+export function detectLangFromPagePath(cleanPage: string): string {
+  const lower = cleanPage.toLowerCase();
+  for (const code of ['fr', 'es', 'de', 'zh']) {
+    if (lower.startsWith(`${code}/`) || lower.includes(`/${code}/`) || lower.endsWith(`.${code}.mdx`)) return code;
+  }
+  return 'en';
+}
+
+export function buildDefaultNewUserProfile(user: any) {
+  return {
+    ...user,
+    password: user.password ? mockDatabaseProviderHash(user.password) : undefined,
+    joinedAt: new Date().toISOString().split('T')[0],
+    kp: 0,
+    level: 1,
+    isEmailVerified: true,
+    isBlocked: false,
+    favorites: [],
+    aiCoachMessage: `Welcome ${user.name}!`,
+    audioVolume: 1.0,
+    audioRate: 1.0,
+    audioReadCourse: true,
+    audioReadTutor: true,
+    ttsEnabled: true
+  };
+}
+
+export function buildActiveModuleEntry(course: any, allCourses: any[], progressMap: Record<string | number, number>, activeLang: string) {
+  let prog = progressMap[course.slug || ''] ?? progressMap[course.id] ?? 0;
+  if (course.isCurriculum && course.childCourses && course.childCourses.length > 0) {
+    let totalChildProgress = 0;
+    let childCount = 0;
+    course.childCourses.forEach((childId: number) => {
+      const childCourse = allCourses.find(c => c.id === childId);
+      if (childCourse) {
+        totalChildProgress += progressMap[childCourse.slug || ''] ?? progressMap[childCourse.id] ?? 0;
+        childCount++;
+      }
+    });
+    prog = childCount > 0 ? Math.round(totalChildProgress / childCount) : 0;
+  }
+  return {
+    id: course.id,
+    title: getLocalizedCourseTitleInternal(course, activeLang),
+    subject: course.subject,
+    level: course.level,
+    slug: course.slug,
+    progress: prog,
+    created_at: course.created_at || null,
+    last_revision_date: course.last_revision_date || null,
+    isCurriculum: course.isCurriculum || false,
+    childCourses: course.childCourses || []
+  };
+}

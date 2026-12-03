@@ -486,3 +486,46 @@ export function getLocalizedLabel(dict: Record<string, string>, lang: string): s
   const k = (lang || 'en').toUpperCase();
   return dict[k] || dict.EN || Object.values(dict)[0] || '';
 }
+
+export function computeCourseCardMetrics(course: any, courses: any[], activeModules: any[]) {
+  const courseDetails = courses.find((cd: any) => cd.slug === course.slug || cd.id === course.id);
+  const isCurr = courseDetails?.isCurriculum || course.isCurriculum;
+  let ratingCount = courseDetails?.ratingCount || 0;
+  let averageRating = courseDetails?.averageRating || 0;
+  let totalHours = courseDetails?.hours || 150;
+
+  if (isCurr && courseDetails?.childCourses && courseDetails.childCourses.length > 0) {
+    let sumHours = 0;
+    let sumWeightedRating = 0;
+    let sumRatingCount = 0;
+    courseDetails.childCourses.forEach((cId: number) => {
+      const child = courses.find((c: any) => c.id === cId);
+      if (child) {
+        const childHours = child.hours || 150;
+        const childRating = child.averageRating || 3.4;
+        sumHours += childHours;
+        sumWeightedRating += childRating * childHours;
+        sumRatingCount += child.ratingCount || 12;
+      }
+    });
+    totalHours = sumHours > 0 ? sumHours : totalHours;
+    averageRating = sumHours > 0 ? sumWeightedRating / sumHours : averageRating;
+    ratingCount = sumRatingCount > 0 ? sumRatingCount : ratingCount;
+  }
+
+  const enrolledCurricula = (activeModules || [])
+    .filter((c: any) => {
+      const cd = courses.find((x: any) => x.id === c.id);
+      return cd?.isCurriculum || c.isCurriculum;
+    })
+    .map((c: any) => courses.find((x: any) => x.id === c.id))
+    .filter(Boolean);
+
+  const parentCurriculum = enrolledCurricula.find((curr: any) => curr?.childCourses?.includes(course.id));
+  const isMultilingualParent = parentCurriculum && parentCurriculum.languages && parentCurriculum.languages.length > 1;
+  const isMandatoryChild =
+    parentCurriculum && (!parentCurriculum.optionalCourses || !parentCurriculum.optionalCourses.includes(course.id));
+  const courseLang = courseDetails?.languages?.[0] || 'en';
+
+  return { courseDetails, isCurr, ratingCount, averageRating, totalHours, parentCurriculum, isMultilingualParent, isMandatoryChild, courseLang };
+}

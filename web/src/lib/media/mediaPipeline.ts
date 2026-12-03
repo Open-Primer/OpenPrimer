@@ -1,32 +1,22 @@
+import { stripMarkdownImageWithCaption } from './figureFormatting';
 import { compileFinalLabel, validateWikipediaPage } from './figureFormatting';
 import { fetchArchiveOrgMedia } from './factualMediaValidator';
 import { buildLyriaPrompt, generateLyriaAudio } from './wikimediaResolver';
 import { getConciseQuery } from './conciseQueryBuilder';
-import { resolveVideosAndAudio } from './videoAudioPasses';
+import { resolveVideosAndAudio, synthesizeSpeech } from './videoAudioPasses';
+export { synthesizeSpeech };
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fetchWithTimeout, uploadToSupabaseStorage } from './storageHelpers';
+import { downloadAudioBuffer, downloadAndPersistImageToSupabase } from './storageHelpers';
 import { searchYouTubeVideo } from './youtubeResolver';
 import { fetchWikimediaAudio, searchWikidataImage } from './wikimediaResolver';
 import { resolveImageFromSources } from './imageSourceResolver';
 import { isFactualMedia, getWikimediaPageUrl } from './factualMediaValidator';
-import { isExistingArtwork, parseAttributesRobustly, rebuildCustomFigure, renumberFigures } from './figureFormatting';
+import { isExistingArtwork, parseAttributesRobustly, rebuildCustomFigure, renumberFigures, getSafeExtension } from './figureFormatting';
+export { getSafeExtension };
 import { getLanguageSearchTerm } from './mediaTypes';
-
-export function getSafeExtension(mimeType: string, defaultExt: string = 'jpg'): string {
-  if (mimeType.includes('png')) return 'png';
-  if (mimeType.includes('webp')) return 'webp';
-  if (mimeType.includes('svg')) return 'svg';
-  if (mimeType.includes('ogg')) return 'ogg';
-  if (mimeType.includes('wav')) return 'wav';
-  if (mimeType.includes('mpeg') || mimeType.includes('mp3')) return 'mp3';
-  return defaultExt;
-}
-
-export async function synthesizeSpeech(text: string, lang: string): Promise<Buffer | null> {
-  return null;
-}
 
 export async function resolveAndPersistMedia(
   mdxContent: string,
@@ -121,48 +111,10 @@ export async function resolveAndPersistMedia(
       }
 
       // Download and upload to Supabase Storage (Only for generated or other custom external images)
-      try {
-        let buffer: Buffer | null = null;
-        let contentType = 'image/jpeg';
-        const isLocal = !sourceUrl.startsWith('http://') && !sourceUrl.startsWith('https://') && !sourceUrl.startsWith('//');
-
-        if (isLocal) {
-          const localPath = path.join(process.cwd(), 'public', sourceUrl);
-          if (fs.existsSync(localPath)) {
-            try {
-              buffer = fs.readFileSync(localPath);
-              const ext = path.extname(localPath).toLowerCase();
-              if (ext === '.png') contentType = 'image/png';
-              else if (ext === '.gif') contentType = 'image/gif';
-              else if (ext === '.svg') contentType = 'image/svg+xml';
-              else if (ext === '.webp') contentType = 'image/webp';
-            } catch (err) {
-              console.warn(`[MEDIA-RESOLVER] Failed to read local image ${localPath}:`, err);
-            }
-          } else {
-            console.warn(`[MEDIA-RESOLVER] Local image path ${localPath} does not exist.`);
-          }
-        } else {
-          const imageRes = await fetchWithTimeout(sourceUrl, {}, 20000);
-          if (imageRes.ok) {
-            contentType = imageRes.headers.get('content-type') || 'image/jpeg';
-            buffer = Buffer.from(await imageRes.arrayBuffer());
-          }
-        }
-
-        if (buffer && !contentType.toLowerCase().includes('text/html')) {
-          const hash = crypto.createHash('md5').update(sourceUrl).digest('hex');
-          const ext = getSafeExtension(contentType, 'jpg');
-          const fileName = `img_${hash}.${ext}`;
-          
-          const publicUrl = await uploadToSupabaseStorage(fileName, buffer, contentType);
-          if (publicUrl) {
-            updatedContent = updatedContent.replace(fullMatch, `![${altText}](${publicUrl})`);
-            resolvedSuccess = true;
-          }
-        }
-      } catch (err) {
-        console.warn(`[MEDIA-RESOLVER] Failed to download or upload image ${sourceUrl}:`, err);
+      const publicUrl = await downloadAndPersistImageToSupabase(sourceUrl, getSafeExtension);
+      if (publicUrl) {
+        updatedContent = updatedContent.replace(fullMatch, `![${altText}](${publicUrl})`);
+        resolvedSuccess = true;
       }
 
       if (!resolvedSuccess) {
@@ -206,36 +158,16 @@ export async function resolveAndPersistMedia(
       let mimeType = 'audio/mpeg';
 
       if (resolvedUrl) {
-        try {
-          const dlRes = await fetchWithTimeout(resolvedUrl, {}, 6000);
-          if (dlRes.ok) {
-            audioBuffer = Buffer.from(await dlRes.arrayBuffer());
-            const contentType = dlRes.headers.get('content-type') || '';
-            if (contentType.includes('ogg') || resolvedUrl.endsWith('.ogg')) mimeType = 'audio/ogg';
-            else if (contentType.includes('wav') || resolvedUrl.endsWith('.wav')) mimeType = 'audio/wav';
-            else if (contentType.includes('audio/ogg') || resolvedUrl.endsWith('.oga')) mimeType = 'audio/ogg';
-          }
-        } catch (err) {
-          console.warn(`[MEDIA-RESOLVER] Failed to download audio for CustomFigure from ${resolvedUrl}:`, err);
-        }
+        const dl = await downloadAudioBuffer(resolvedUrl, 'audio');
+          if (dl) { audioBuffer = dl.buffer; mimeType = dl.mimeType; }
       }
 
       if (!audioBuffer) {
         const archiveAudio = await fetchArchiveOrgMedia(queryName, 'audio');
         if (archiveAudio?.url) {
           resolvedUrl = archiveAudio.url;
-          try {
-            const dlRes = await fetchWithTimeout(resolvedUrl, {}, 6000);
-            if (dlRes.ok) {
-              audioBuffer = Buffer.from(await dlRes.arrayBuffer());
-              const contentType = dlRes.headers.get('content-type') || '';
-              if (contentType.includes('ogg') || resolvedUrl.endsWith('.ogg')) mimeType = 'audio/ogg';
-              else if (contentType.includes('wav') || resolvedUrl.endsWith('.wav')) mimeType = 'audio/wav';
-              else if (contentType.includes('audio/ogg') || resolvedUrl.endsWith('.oga')) mimeType = 'audio/ogg';
-            }
-          } catch (err) {
-            console.warn(`[MEDIA-RESOLVER] Failed to download audio from archive.org (${resolvedUrl}):`, err);
-          }
+          const dl = await downloadAudioBuffer(resolvedUrl, 'audio');
+          if (dl) { audioBuffer = dl.buffer; mimeType = dl.mimeType; }
         }
       }
 
@@ -396,51 +328,13 @@ export async function resolveAndPersistMedia(
 
       // Download and upload to Supabase Storage (Only for generated or other custom external images)
       if (sourceUrl) {
-        try {
-          let buffer: Buffer | null = null;
-          let contentType = 'image/jpeg';
-          const isLocal = !sourceUrl.startsWith('http://') && !sourceUrl.startsWith('https://') && !sourceUrl.startsWith('//');
-
-          if (isLocal) {
-            const localPath = path.join(process.cwd(), 'public', sourceUrl);
-            if (fs.existsSync(localPath)) {
-              try {
-                buffer = fs.readFileSync(localPath);
-                const ext = path.extname(localPath).toLowerCase();
-                if (ext === '.png') contentType = 'image/png';
-                else if (ext === '.gif') contentType = 'image/gif';
-                else if (ext === '.svg') contentType = 'image/svg+xml';
-                else if (ext === '.webp') contentType = 'image/webp';
-              } catch (err) {
-                console.warn(`[MEDIA-RESOLVER] Failed to read local image ${localPath}:`, err);
-              }
-            } else {
-              console.warn(`[MEDIA-RESOLVER] Local image path ${localPath} does not exist.`);
-            }
-          } else {
-            const imageRes = await fetchWithTimeout(sourceUrl, {}, 20000);
-            if (imageRes.ok) {
-              contentType = imageRes.headers.get('content-type') || 'image/jpeg';
-              buffer = Buffer.from(await imageRes.arrayBuffer());
-            }
-          }
-
-          if (buffer && !contentType.toLowerCase().includes('text/html')) {
-            const hash = crypto.createHash('md5').update(sourceUrl).digest('hex');
-            const ext = getSafeExtension(contentType, 'jpg');
-            const fileName = `img_${hash}.${ext}`;
-            
-            const publicUrl = await uploadToSupabaseStorage(fileName, buffer, contentType);
-            if (publicUrl) {
-              currentAttrs.src = publicUrl;
-              const newTag = rebuildCustomFigure(currentAttrs, tagName);
-              updatedContent = updatedContent.replace(fullTag, newTag);
-              resolvedSuccess = true;
-              continue;
-            }
-          }
-        } catch (err) {
-          console.warn(`[MEDIA-RESOLVER] Failed to download or upload JSX image ${sourceUrl}:`, err);
+        const publicUrl = await downloadAndPersistImageToSupabase(sourceUrl, getSafeExtension);
+        if (publicUrl) {
+          currentAttrs.src = publicUrl;
+          const newTag = rebuildCustomFigure(currentAttrs, tagName);
+          updatedContent = updatedContent.replace(fullTag, newTag);
+          resolvedSuccess = true;
+          continue;
         }
       }
 

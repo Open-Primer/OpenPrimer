@@ -1,6 +1,7 @@
 import { getDescriptiveLevelForPrompt } from '@/lib/ai/engines/coreUtils';
 import { getCitationStyle } from '@/lib/ai/engines/widgetCatalogHelpers';
 import { saveDraftRevision, safeJsonParse, getConstraintKeyForLevel } from './coreUtils';
+import { createCraftsmanBlockContext } from './coreUtils';
 import { widgetBlock5ReferencesSchema } from '@/lib/ai/schemas/lessonWidgetsSchema';
 import { widgetBlockAuditSchema } from './aiSchemas';
 
@@ -15,18 +16,7 @@ export async function runCraftsmanBlock5(
   callAIEngine: any,
   log: (msg: string) => Promise<void>
 ): Promise<any> {
-    const levelInput = (item as any).level || 'university_undergrad';
-  const correctedCourseName = (item as any).courseName || (item as any).courseTitle || discipline;
-  const lessonStats: any = { widgetBlockAttempts: [] };
-    const parsedWidgets: any = {};
-  const activeAnchors: any[] = [];
-  const dynamicCatalogList = '';
-  const constraintKey = getConstraintKeyForLevel(levelInput);
-  const courseContext: any = { discipline, level: levelInput, courseName: correctedCourseName };
-  async function generateAndParseWidgetBlock(prompt: string, schema: any, name: string): Promise<any> {
-    const raw = await callAIEngine(prompt, schema, 0.1, undefined, undefined, false, 'widget_placement');
-    return safeJsonParse(raw.replace(/\`\`\`json/gi, '').replace(/\`\`\`/gi, '').trim(), name);
-  }
+  const { levelInput, correctedCourseName, lessonStats, parsedWidgets, activeAnchors, dynamicCatalogList, constraintKey, courseContext, generateAndParseWidgetBlock } = createCraftsmanBlockContext(item, discipline, callAIEngine);
       // --- Block 5: Evaluation & Bibliography References ---
       let block5Parsed: any = { finalEvaluation: null, references: [] };
 
@@ -422,41 +412,11 @@ Return ONLY a valid JSON object matching widgetBlockAuditSchema:
               if (fe.props.prompt) fe.props.prompt = cleanText(fe.props.prompt);
               if (fe.props.subject) fe.props.subject = cleanText(fe.props.subject);
               if (Array.isArray(fe.props.questions)) {
-                fe.props.questions = fe.props.questions.map((q: any) => {
-                  const newQ = { ...q };
-                  if (newQ.q) newQ.q = cleanText(newQ.q);
-                  if (newQ.question) newQ.question = cleanText(newQ.question);
-                  if (newQ.explanation) newQ.explanation = cleanText(newQ.explanation);
-                  if (Array.isArray(newQ.options)) {
-                    newQ.options = newQ.options.map((o: any) => {
-                      if (typeof o === 'string') return cleanText(o);
-                      if (o && typeof o === 'object') {
-                        return { ...o, text: cleanText(o.text || '') };
-                      }
-                      return o;
-                    });
-                  }
-                  return newQ;
-                });
+                fe.props.questions = fe.props.questions.map((q: any) => cleanEvalQuestion(q, cleanText));
               }
             }
             if (Array.isArray(fe.questions)) {
-              fe.questions = fe.questions.map((q: any) => {
-                const newQ = { ...q };
-                if (newQ.q) newQ.q = cleanText(newQ.q);
-                if (newQ.question) newQ.question = cleanText(newQ.question);
-                if (newQ.explanation) newQ.explanation = cleanText(newQ.explanation);
-                if (Array.isArray(newQ.options)) {
-                  newQ.options = newQ.options.map((o: any) => {
-                    if (typeof o === 'string') return cleanText(o);
-                    if (o && typeof o === 'object') {
-                      return { ...o, text: cleanText(o.text || '') };
-                    }
-                    return o;
-                  });
-                }
-                return newQ;
-              });
+              fe.questions = fe.questions.map((q: any) => cleanEvalQuestion(q, cleanText));
             }
           }
         }
@@ -471,4 +431,19 @@ Return ONLY a valid JSON object matching widgetBlockAuditSchema:
       }
 
   return parsedWidgets;
+}
+
+function cleanEvalQuestion(q: any, cleanText: (s: string) => string) {
+  const newQ = { ...q };
+  if (newQ.q) newQ.q = cleanText(newQ.q);
+  if (newQ.question) newQ.question = cleanText(newQ.question);
+  if (newQ.explanation) newQ.explanation = cleanText(newQ.explanation);
+  if (Array.isArray(newQ.options)) {
+    newQ.options = newQ.options.map((o: any) => {
+      if (typeof o === 'string') return cleanText(o);
+      if (o && typeof o === 'object') return { ...o, text: cleanText(o.text || '') };
+      return o;
+    });
+  }
+  return newQ;
 }

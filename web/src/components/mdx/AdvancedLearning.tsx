@@ -5,6 +5,8 @@ import { Lightbulb, ChevronDown, ChevronUp, BookOpen, Target } from 'lucide-reac
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 import { renderNodeWithMath, renderTextWithMathAndMarkdown, renderTextSegmentWithMath } from './MathRenderer';
+import { GuestFootnote } from './interactive/GuestFootnote';
+import { useInteractiveAuthStatus } from './interactive/useInteractiveAuthStatus';
 
 const ADVANCED_STRINGS = {
   EN: {
@@ -263,88 +265,6 @@ const getProgressionStorage = (): Storage | null => {
   return loggedIn ? localStorage : sessionStorage;
 };
 
-const GuestFootnote = () => {
-  const { language } = useLanguage();
-  
-  const handleAuthClick = (mode: 'login' | 'signup') => {
-    window.dispatchEvent(new CustomEvent('op_trigger_auth_state', { detail: mode }));
-  };
-
-  const messages: Record<string, React.ReactNode> = {
-    FR: (
-      <>
-        💡 En mode invité, votre progression est temporaire.{" "}
-        <button onClick={() => handleAuthClick('signup')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          Créer un compte gratuit
-        </button>{" "}
-        ou{" "}
-        <button onClick={() => handleAuthClick('login')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          se connecter
-        </button>{" "}
-        pour la sauvegarder définitivement et débloquer votre tuteur IA personnel !
-      </>
-    ),
-    EN: (
-      <>
-        💡 In guest mode, progress is temporary.{" "}
-        <button onClick={() => handleAuthClick('signup')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          Sign up for free
-        </button>{" "}
-        or{" "}
-        <button onClick={() => handleAuthClick('login')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          log in
-        </button>{" "}
-        to save it permanently and unlock your personal AI tutor!
-      </>
-    ),
-    ES: (
-      <>
-        💡 En modo invitado, tu progreso es temporal. ¡{" "}
-        <button onClick={() => handleAuthClick('signup')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          Crea una cuenta gratis
-        </button>{" "}
-        o{" "}
-        <button onClick={() => handleAuthClick('login')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          inicia sesión
-        </button>{" "}
-        para guardarlo permanentemente y desbloquear tu tutor personal de IA!
-      </>
-    ),
-    DE: (
-      <>
-        💡 Im Gastmodus ist Ihr Fortschritt vorübergehend.{" "}
-        <button onClick={() => handleAuthClick('signup')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          Registrieren Sie sich kostenlos
-        </button>{" "}
-        oder{" "}
-        <button onClick={() => handleAuthClick('login')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          melden Sie sich an
-        </button>{" "}
-        um ihn dauerhaft zu sichern und Ihren persönlichen KI-Tutor freizuschalten!
-      </>
-    ),
-    ZH: (
-      <>
-        💡 在游客模式下，您的学习进度是暂时的。{" "}
-        <button onClick={() => handleAuthClick('signup')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          注册免费账户
-        </button>{" "}
-        或{" "}
-        <button onClick={() => handleAuthClick('login')} className="text-blue-400 hover:text-blue-300 underline font-bold cursor-pointer bg-transparent border-none p-0 inline">
-          登录账户
-        </button>{" "}
-        以永久保存进度并解锁专属个人AI导师！
-      </>
-    )
-  };
-
-  return (
-    <span className="text-[10px] font-medium text-slate-400 block w-full mt-4 border-t border-slate-800/40 pt-3 select-none leading-relaxed">
-      {messages[language.toUpperCase()] || messages.EN}
-    </span>
-  );
-};
-
 const SELF_ASSESSMENT_STRINGS: Record<string, {badge: string; calibrate: string}> = {
   EN: { badge: "Self-Assessment", calibrate: "💡 Your rating instantly calibrates the explanation level and pedagogy of your personal AI Tutor." },
   FR: { badge: "Auto-Évaluation", calibrate: "💡 Votre choix calibre instantanément le niveau d'explication et la pédagogie de votre Tuteur IA personnel." },
@@ -363,23 +283,11 @@ export const SelfEval = ({ title, type = "pre" }: { title: string, type?: "pre" 
   const t = ADVANCED_STRINGS[language as keyof typeof ADVANCED_STRINGS] || ADVANCED_STRINGS.EN;
   const sa = SELF_ASSESSMENT_STRINGS[language.toUpperCase() as keyof typeof SELF_ASSESSMENT_STRINGS] || SELF_ASSESSMENT_STRINGS.EN;
   const [selected, setSelected] = React.useState<number | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+  const isLoggedIn = useInteractiveAuthStatus();
   const [isReadOnly, setIsReadOnly] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
-
-    const handleAuthChange = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      if (customEvent.detail && typeof customEvent.detail.isLoggedIn === 'boolean') {
-        setIsLoggedIn(customEvent.detail.isLoggedIn);
-      }
-    };
-    window.addEventListener('op_auth_state_change', handleAuthChange);
-
-    const session = localStorage.getItem('op_session');
-    const loggedIn = session === 'true';
-    setIsLoggedIn(loggedIn);
 
     const storage = getProgressionStorage();
     if (storage) {
@@ -397,10 +305,6 @@ export const SelfEval = ({ title, type = "pre" }: { title: string, type?: "pre" 
         }
       }
     }
-
-    return () => {
-      window.removeEventListener('op_auth_state_change', handleAuthChange);
-    };
   }, [type]);
 
   const handleRate = (lvl: number) => {

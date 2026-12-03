@@ -40,6 +40,11 @@ export const resetEvaluationState = (assessmentId: string) => {
 };
 
 
+
+async function syncProgressRowToSupabase(userId: string, courseId: string | number, slug: string, cappedPercentage: number) {
+  await syncProgressRowToSupabase(userId, courseId, slug, cappedPercentage);
+}
+
 export const progressService = {
   syncProgressToCloud: async (slug: string, percentage: number) => {
     return progressService.syncCourseProgressToDb(slug);
@@ -184,7 +189,7 @@ export const progressService = {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { console.debug('[lib/db/progress-service.ts] Non-fatal error:', e); }
 
     return { completed: false, passed: false };
   },
@@ -293,43 +298,7 @@ export const progressService = {
       if (course) {
         const courseId = course.id;
         
-        if (cappedPercentage === 100) {
-          await progressService.recordCompletionIfFirstTime(userId, String(courseId));
-        }
-        
-        // Get course-specific lesson progress
-        const lessonProgress = JSON.parse(window.localStorage.getItem('openprimer_lesson_progress') || '{}');
-        const courseLessonProgress: Record<string, any> = {};
-        for (const k in lessonProgress) {
-          if (lessonProgress[k].slug === slug) {
-            courseLessonProgress[k] = lessonProgress[k];
-          }
-        }
-        
-        // Get course-specific quiz results
-        const quizResults = JSON.parse(window.localStorage.getItem('op_quiz_results') || '{}');
-        const courseQuizResults: Record<string, any> = {};
-        for (const k in quizResults) {
-          if (quizResults[k].slug === slug) {
-            courseQuizResults[k] = quizResults[k];
-          }
-        }
-
-        const totalMinutes = progressService.getLessonTimeForCourse(slug);
-
-        await supabase
-          .from('progress')
-          .upsert({
-            user_id: userId,
-            course_id: courseId,
-            progress: cappedPercentage,
-            lesson_progress: courseLessonProgress,
-            quiz_results: courseQuizResults,
-            total_minutes: totalMinutes,
-            last_visited: new Date().toISOString()
-          }, { onConflict: 'user_id,course_id' });
-          
-        console.log(`Successfully synced progress table in Supabase for ${slug}: ${cappedPercentage}%`);
+        await syncProgressRowToSupabase(userId, courseId, slug, cappedPercentage);
       }
     } catch (err) {
       console.error("Error syncing location/progress to Supabase:", err);
@@ -358,43 +327,7 @@ export const progressService = {
       const rawPercentage = progressMap[slug] ?? progressMap[courseId.toString()] ?? 0;
       const cappedPercentage = progressService.getCapPercentage(slug, rawPercentage);
 
-      if (cappedPercentage === 100) {
-        await progressService.recordCompletionIfFirstTime(userId, String(courseId));
-      }
-
-      // Get course-specific lesson progress
-      const lessonProgress = JSON.parse(window.localStorage.getItem('openprimer_lesson_progress') || '{}');
-      const courseLessonProgress: Record<string, any> = {};
-      for (const k in lessonProgress) {
-        if (lessonProgress[k].slug === slug) {
-          courseLessonProgress[k] = lessonProgress[k];
-        }
-      }
-      
-      // Get course-specific quiz results
-      const quizResults = JSON.parse(window.localStorage.getItem('op_quiz_results') || '{}');
-      const courseQuizResults: Record<string, any> = {};
-      for (const k in quizResults) {
-        if (quizResults[k].slug === slug) {
-          courseQuizResults[k] = quizResults[k];
-        }
-      }
-
-      const totalMinutes = progressService.getLessonTimeForCourse(slug);
-
-      await supabase
-        .from('progress')
-        .upsert({
-          user_id: userId,
-          course_id: courseId,
-          progress: cappedPercentage,
-          lesson_progress: courseLessonProgress,
-          quiz_results: courseQuizResults,
-          total_minutes: totalMinutes,
-          last_visited: new Date().toISOString()
-        }, { onConflict: 'user_id,course_id' });
-        
-      console.log(`Successfully synced progress table in Supabase for ${slug}: ${cappedPercentage}%`);
+      await syncProgressRowToSupabase(userId, courseId, slug, cappedPercentage);
     } catch (err) {
       console.error("Error in syncCourseProgressToDb:", err);
     }
@@ -554,19 +487,7 @@ export const progressService = {
   getSlaHistory: (): { date: string; db: number; email: number; ai: number; images: number; smithsonian: number; unsplash: number; }[] => {
     const history = [];
     const today = new Date();
-    const getDeterministicUptime = (dateStr: string, seed: number): number => {
-      let hash = 0;
-      const str = dateStr + String(seed);
-      for (let j = 0; j < str.length; j++) {
-        hash = (hash << 5) - hash + str.charCodeAt(j);
-        hash |= 0;
-      }
-      const rand = Math.abs(hash % 1000) / 1000;
-      if (rand < 0.01) {
-        return Number((97.5 + rand * 2.0).toFixed(2));
-      }
-      return 100.0;
-    };
+    
 
     for (let i = 364; i >= 0; i--) {
       const d = new Date(today);
@@ -586,3 +507,15 @@ export const progressService = {
     return history;
   }
 };
+
+export function getDeterministicUptime(dateStr: string, seed: number): number {
+  let hash = 0;
+  const str = dateStr + String(seed);
+  for (let j = 0; j < str.length; j++) {
+    hash = (hash << 5) - hash + str.charCodeAt(j);
+    hash |= 0;
+  }
+  const rand = Math.abs(hash % 1000) / 1000;
+  if (rand < 0.01) return Number((97.5 + rand * 2.0).toFixed(2));
+  return 100.0;
+}

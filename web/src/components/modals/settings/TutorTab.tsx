@@ -261,7 +261,7 @@ export const TutorTab: React.FC<TutorTabProps> = ({
                                       const { supabase } = await import("@/lib/supabase");
                                       const { data: { session } } = await supabase.auth.getSession();
                                       token = session?.access_token;
-                                    } catch (err) {}
+                                    } catch (err) { console.debug('[components/modals/settings/TutorTab.tsx] Non-fatal error:', err); }
 
                                     const res = await fetch('/api/tutor/test-connection', {
                                       method: 'POST',

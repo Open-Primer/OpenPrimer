@@ -217,7 +217,7 @@ if (isBrowser) {
     keysToPurge.forEach(key => {
       try {
         window.localStorage.removeItem(key);
-      } catch (e) {}
+      } catch (e) { console.debug('[lib/db/state-store.ts] Non-fatal error:', e); }
     });
   } else {
     // Hybrid local sandbox mode with full mock preseeding
@@ -237,7 +237,7 @@ if (isBrowser) {
       try {
         const parsed = JSON.parse(rawStoredCourses);
         isPolluted = Array.isArray(parsed) && parsed.some(c => c.id >= 100);
-      } catch (e) {}
+      } catch (e) { console.debug('[lib/db/state-store.ts] Non-fatal error:', e); }
     }
 
     let mergedCourses: MockCourse[] = [];

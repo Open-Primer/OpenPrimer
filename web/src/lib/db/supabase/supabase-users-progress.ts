@@ -1,42 +1,17 @@
+import { buildDefaultNewUserProfile, buildActiveModuleEntry } from '../helpers';
 import { supabase, supabaseAdmin } from '../../supabase';
-import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole
-} from '../types';
-import {
-  getMockCourses,
-  setMockCourses,
-  getAvailableLanguagesList,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
-} from '../state-store';
-import {
-  handleDatabaseError,
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  getCanonicalCourseId,
-  mockDatabaseProviderHash
-} from '../helpers';
-import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
-import { cleanPathSegment } from '../../translations';
+import { UserProfile } from '../types';
 
+import { handleDatabaseError, mockDatabaseProviderHash } from '../helpers';
+
+
+
+
+
+
+function mapSupabaseUserProfile(u: any) {
+  return mapSupabaseUserProfile(u);
+}
 
 export const supabaseUsersProgressMethods = {
   savePipelineQueue: async (queue: any[]) => {
@@ -142,7 +117,7 @@ export const supabaseUsersProgressMethods = {
         let extra = {};
         try {
           extra = JSON.parse(r.description || '{}');
-        } catch {}
+        } catch (_err) { console.debug('[lib/db/supabase/supabase-users-progress.ts] Non-fatal error:', _err); }
         return {
           id: String(r.id),
           title: r.name,
@@ -167,28 +142,7 @@ export const supabaseUsersProgressMethods = {
       const client = typeof window === 'undefined' ? supabaseAdmin : supabase;
       const { data, error } = await client.from('profiles').select('*');
       if (error) throw error;
-      const mapped = (data || []).map(u => ({
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        role: u.role || 'student',
-        level: u.level ?? 1,
-        kp: u.kp ?? 0,
-        isEmailVerified: u.is_email_verified ?? u.isEmailVerified ?? false,
-        isBlocked: u.is_blocked ?? u.isBlocked ?? false,
-        joinedAt: u.joined_at ?? u.joinedAt ?? new Date().toISOString().split('T')[0],
-        favorites: u.favorites ?? [],
-        aiCoachMessage: u.ai_coach_message ?? u.aiCoachMessage ?? '',
-        preferredLang: u.preferred_lang ?? u.preferredLang ?? 'EN',
-        readingMode: u.reading_mode ?? u.readingMode ?? 'default',
-        password: u.password,
-        audioVolume: u.audio_volume != null ? Number(u.audio_volume) : undefined,
-        audioRate: u.audio_rate != null ? Number(u.audio_rate) : undefined,
-        audioVoiceId: u.audio_voice_id ?? undefined,
-        audioReadCourse: u.audio_read_course ?? true,
-        audioReadTutor: u.audio_read_tutor ?? true,
-        ttsEnabled: u.tts_enabled ?? true
-      }));
+      const mapped = (data || []).map(u => (mapSupabaseUserProfile(u)));
       return { data: mapped, error: null };
     } catch (e) {
       handleDatabaseError(e);
@@ -208,28 +162,7 @@ export const supabaseUsersProgressMethods = {
       }
       if (!data) return { data: null, error: null };
       const u = data;
-      const mapped = {
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        role: u.role || 'student',
-        level: u.level ?? 1,
-        kp: u.kp ?? 0,
-        isEmailVerified: u.is_email_verified ?? u.isEmailVerified ?? false,
-        isBlocked: u.is_blocked ?? u.isBlocked ?? false,
-        joinedAt: u.joined_at ?? u.joinedAt ?? new Date().toISOString().split('T')[0],
-        favorites: u.favorites ?? [],
-        aiCoachMessage: u.ai_coach_message ?? u.aiCoachMessage ?? '',
-        preferredLang: u.preferred_lang ?? u.preferredLang ?? 'EN',
-        readingMode: u.reading_mode ?? u.readingMode ?? 'default',
-        password: u.password,
-        audioVolume: u.audio_volume != null ? Number(u.audio_volume) : undefined,
-        audioRate: u.audio_rate != null ? Number(u.audio_rate) : undefined,
-        audioVoiceId: u.audio_voice_id ?? undefined,
-        audioReadCourse: u.audio_read_course ?? true,
-        audioReadTutor: u.audio_read_tutor ?? true,
-        ttsEnabled: u.tts_enabled ?? true
-      };
+      const mapped = mapSupabaseUserProfile(u);
       return { data: mapped, error: null };
     } catch (e) {
       handleDatabaseError(e);
@@ -305,23 +238,7 @@ export const supabaseUsersProgressMethods = {
   },
 
   createUser: async (user: Omit<UserProfile, 'joinedAt' | 'kp' | 'level' | 'isEmailVerified' | 'isBlocked' | 'favorites' | 'aiCoachMessage'>) => {
-    const hashedPassword = user.password ? mockDatabaseProviderHash(user.password) : undefined;
-    const newUser: UserProfile = {
-      ...user,
-      password: hashedPassword,
-      joinedAt: new Date().toISOString().split('T')[0],
-      kp: 0,
-      level: 1,
-      isEmailVerified: true,
-      isBlocked: false,
-      favorites: [],
-      aiCoachMessage: `Welcome ${user.name}!`,
-      audioVolume: 1.0,
-      audioRate: 1.0,
-      audioReadCourse: true,
-      audioReadTutor: true,
-      ttsEnabled: true
-    };
+    const newUser: UserProfile = buildDefaultNewUserProfile(user);
     try {
       await supabaseAdmin.from('profiles').insert({
         id: newUser.id,
@@ -335,7 +252,7 @@ export const supabaseUsersProgressMethods = {
         joined_at: newUser.joinedAt,
         favorites: newUser.favorites,
         tutor_choice: 'socratic',
-        password: hashedPassword,
+        password: newUser.password,
         audio_volume: 1.0,
         audio_rate: 1.0,
         audio_read_course: true,

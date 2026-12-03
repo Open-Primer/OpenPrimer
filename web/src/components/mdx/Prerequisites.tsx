@@ -1,4 +1,5 @@
 "use client";
+import { decodeBase64JsonItems } from './elements/mdxHelpers';
 
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, CheckCircle, ArrowRight } from 'lucide-react';
@@ -102,19 +103,7 @@ export const Prerequisites = ({ items, itemsBase64 }: PrerequisitesProps) => {
   if (!isIntroPage) return null;
 
   // Resolve items
-  let resolvedItems = items || [];
-  if (itemsBase64) {
-    try {
-      const binary = typeof window !== 'undefined'
-        ? window.atob(itemsBase64)
-        : Buffer.from(itemsBase64, 'base64').toString('binary');
-      const percentEncoded = binary.split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('');
-      const decoded = decodeURIComponent(percentEncoded);
-      resolvedItems = JSON.parse(decoded);
-    } catch (e) {
-      console.error("Failed to decode itemsBase64 in Prerequisites:", e);
-    }
-  }
+  const resolvedItems = decodeBase64JsonItems(itemsBase64, items || [], 'Prerequisites');
 
   if (!resolvedItems || resolvedItems.length === 0) return null;
 

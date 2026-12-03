@@ -47,6 +47,7 @@ The platform leverages the most modern, immersive web and AI tools to create a s
 - **Real-World & Production Tooling**: The interface, inputs, control sliders, outputs, and visual metrics should closely resemble professional tools used in production environments (e.g., real-time signal synthesis, Bohr spectroscopy modeling, stoichiometry calculations, dynamic chart visualizers).
 - **Faithfulness to Real Concepts**: Simulation equations, mixing coefficients, sound synthesis parameters, or physical properties must reflect authentic, real-world physics, mathematics, and science.
 - **Academic Adaptability & Domain Isolation**: While widgets must adapt their vocabulary and features to the academic level (CP/elementary up to Master/PhD) and cognitive capabilities of the target student, they must not compromise on scientific accuracy. If a subject covers multiple distinct domains or degrees of complexity, develop multiple specialized widgets for the same topic rather than overloading a single component with compromises.
+- **Widget Independence & Shared Foundation Rule**: Individual interactive widgets MUST NEVER import code from another standalone widget (since any widget can be independently removed or replaced via the Admin Cockpit). Shared UI/hooks/utilities used by multiple widgets MUST live exclusively in a dedicated shared foundation directory (`web/src/components/mdx/elements/`, `web/src/components/mdx/evaluation/`, `web/src/components/mdx/interactive/`, or `web/src/lib/`).
 - **Systematic Parameterization & Translatability**: All text within widgets must be translatable using the universal translator helper pattern (`t(key)`), with zero hardcoded labels. All initial conditions, options, and limits must be customizable via MDX props to support varying pedagogical scenarios.
 
 
@@ -114,3 +115,47 @@ git commit -m "feat(courses): export [CourseName] offline MDX set + DB seed upda
 - `web/content/` is **tracked** (NOT in `.gitignore`) so the offline course set is part of the open-source repository.
 - `web/src/lib/supabase_seed.sql` is **tracked** for the same reason.
 - Private data (user profiles, user progress) is NEVER exported by `export_db.js`.
+
+---
+
+## 4. Next.js 16+ Framework Modernization Rules (Merged from `web/AGENTS.md`)
+
+- **Modern Next.js APIs Only**: OpenPrimer runs on Next.js 16+ / React 19+ / Tailwind CSS 4. APIs, conventions, and file structures differ significantly from legacy Next.js versions. Always consult `web/node_modules/next/dist/docs/` before modifying routing, caching, or server-action patterns, and heed all framework deprecation notices immediately.
+- **Strict Server / Client Separation**: Server-only utilities (`pg`, Supabase admin client, filesystem access, secret keys) MUST remain strictly isolated in server modules (`server-only`) and MUST NEVER be imported by `'use client'` components or browser bundles.
+
+---
+
+## 5. Code Cleanliness & Zero-Defect Directives (Ban on `@deprecated`, Shims, Aliases & Dead Code)
+
+1. **Strict Ban on `@deprecated`, Backward-Compatible Overloads, Shims, Aliases & Dead Code**:
+   - Retaining obsolete, superseded, duplicated, or conflicting code via `@deprecated` JSDoc annotations, backward-compatible parameter overloads, forwarding shims/wrappers, legacy aliases, or dead unreferenced files/exports is **strictly forbidden**.
+   - Obsolete code MUST be deleted immediately and all upstream/downstream callers, MDX registries, widget maps, API routes, and Playwright/unit tests updated directly to the single canonical API.
+2. **Dedicated Shared Modules Mandate**:
+   - All localization lookups MUST pass through `web/src/lib/translations.ts` (`STATIC_UI_STRINGS` / `useLanguage` / `t(key)`), and on mobile through `mobile/locales.js`.
+   - All scientific unit conversions, mathematical helpers, and temporal/date formatting MUST use dedicated shared helper modules in `web/src/lib/` rather than ad-hoc inline formulas duplicated across components.
+3. **Repository Hygiene & Zero Root Pollution**:
+   - Temporary debug dumps (`failed_mdx_*.md`, `generation_*.txt`, ad-hoc `.ts`/`.js` one-shot query scripts, `.tar.gz` archives) MUST NEVER be left at the repository root or `web/` root. All experimental or diagnostic scripts belong exclusively inside `web/scratch/` (which is gitignored).
+
+---
+
+## 6. Mandatory Static Analysis, Architecture Audits & Multi-OS Script Parity
+
+Every structural refactoring, new widget, API change, or maintenance pass MUST pass both the Node/TypeScript static analysis suite and all three automated cross-platform audit scripts:
+
+### A. Static Analysis Suite (`cd web`)
+- **TypeScript Strict Typecheck**: `npm run typecheck` (`tsc --noEmit`) — zero type errors across `web/src/`.
+- **ESLint**: `npm run lint` — zero lint errors across `web/src/`.
+- **Dead Code & Unused Exports (`knip`)**: `npm run audit:dead-code` — detects unused files, exports, types, and npm dependencies.
+- **Duplicate Code Detection (`jscpd`)**: `npm run audit:duplication` — detects copy-pasted code blocks across `web/src/`.
+- **Architecture Boundary Enforcement (`dependency-cruiser`)**: `npm run audit:arch` — enforces zero circular dependencies, zero client-to-server-only leaks, and strict layering between `src/app`, `src/components`, and `src/lib`.
+- **Full Combined Static Audit**: `npm run audit:all` (runs `typecheck`, `lint`, `audit:arch`, `audit:dead-code`, and `audit:duplication`).
+
+### B. Automated Cross-Platform Audit Scripts (`scripts/`)
+Every audit script MUST maintain strict **Windows PowerShell (`.ps1`) and Linux/macOS Bash (`.sh`) parity**:
+1. **Architecture & Zero-Defect Compliance (`scripts/audit-architecture-compliance.ps1` / `.sh`)**:
+   - Enforces zero `@deprecated` markers in `web/src/` and `mobile/`, zero empty `catch {}` blocks, zero forbidden client-to-server imports, and runs `dependency-cruiser`.
+2. **Full Code Quality, Naming & Repo Hygiene (`scripts/audit-full-quality-and-naming.ps1` / `.sh`)**:
+   - Verifies zero pollution/temporary files at repo root or `web/` root, zero UTF-8 mojibake corruption, strict `.ps1`/`.sh` script parity in `scripts/`, and runs `typecheck`, `knip`, and `jscpd`.
+3. **Universal 9-Language i18n & Zero-Hardcoding Audit (`scripts/audit-i18n-and-hardcoded-strings.ps1` / `.sh`)**:
+   - Verifies zero hardcoded language branches (`language === 'FR'`, `isFR`, etc.) in `web/src/components/` and `mobile/`, and verifies 100% key parity across all 9 languages (`EN`, `FR`, `ES`, `DE`, `ZH`, `PT`, `AR`, `HI`, `UR`) in `web/src/lib/translations.ts` and `mobile/locales.js`.
+

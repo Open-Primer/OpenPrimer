@@ -88,8 +88,7 @@ export function parseAndStripFrontmatter(content: string) {
       break;
     }
     
-    const frontmatterRegex = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/;
-    const match = body.match(frontmatterRegex);
+    const match = body.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/) || body.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (match) {
       body = body.substring(match[0].length);
       const yamlContent = match[1];
@@ -106,29 +105,10 @@ export function parseAndStripFrontmatter(content: string) {
         }
       }
     } else {
-      const relaxedRegex = /^---\r?\n([\s\S]*?)\r?\n---/;
-      const relaxedMatch = body.match(relaxedRegex);
-      if (relaxedMatch) {
-        body = body.substring(relaxedMatch[0].length);
-        const yamlContent = relaxedMatch[1];
-        const lines = yamlContent.split(/\r?\n/);
-        for (const line of lines) {
-          const colonIndex = line.indexOf(':');
-          if (colonIndex !== -1) {
-            const key = line.substring(0, colonIndex).trim();
-            let val = line.substring(colonIndex + 1).trim();
-            if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-              val = val.substring(1, val.length - 1);
-            }
-            meta[key] = val;
-          }
-        }
-      } else {
-        if (body.startsWith('---') && (body.length === 3 || body[3] === '\n' || body[3] === '\r')) {
-          body = body.substring(3).trim();
-        }
-        break;
+      if (body.startsWith('---') && (body.length === 3 || body[3] === '\n' || body[3] === '\r')) {
+        body = body.substring(3).trim();
       }
+      break;
     }
   }
   
@@ -169,7 +149,7 @@ export async function getNavigationTree(dir = '', lang: string = 'en'): Promise<
       if (cookieStore.get('op_mock_archiving_levels')?.value || cookieStore.get('op_allow_sandbox')?.value === 'true') {
         resolvedSandboxAllowed = true;
       }
-    } catch {}
+    } catch (_err) { console.debug('[lib/content.ts] Non-fatal error:', _err); }
 
     if (resolvedSandboxAllowed) {
       if (courseSlug.toLowerCase() === 'classical_mechanics') {
@@ -417,7 +397,7 @@ export async function getFirstAvailableLanguage(slug: string[]): Promise<string 
       if (cookieStore.get('op_mock_archiving_levels')?.value || cookieStore.get('op_allow_sandbox')?.value === 'true') {
         resolvedSandboxAllowed = true;
       }
-    } catch {}
+    } catch (_err) { console.debug('[lib/content.ts] Non-fatal error:', _err); }
 
     if (resolvedSandboxAllowed) {
       try {
@@ -425,7 +405,7 @@ export async function getFirstAvailableLanguage(slug: string[]): Promise<string 
         if (courseData && courseData.languages && courseData.languages.length > 0) {
           return courseData.languages[0];
         }
-      } catch {}
+      } catch (_err) { console.debug('[lib/content.ts] Non-fatal error:', _err); }
       return 'en';
     }
 

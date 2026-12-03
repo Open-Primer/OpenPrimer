@@ -1,41 +1,10 @@
 import { supabase, supabaseAdmin } from '../../supabase';
-import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole
-} from '../types';
-import {
-  getMockCourses,
-  setMockCourses,
-  getAvailableLanguagesList,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
-} from '../state-store';
-import {
-  handleDatabaseError,
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  getCanonicalCourseId,
-  mockDatabaseProviderHash
-} from '../helpers';
-import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
-import { cleanPathSegment } from '../../translations';
+import { TutorPersonality, AgentMetric, ContactFeedback } from '../types';
+
+import { handleDatabaseError } from '../helpers';
+
+
+
 
 import { performCascadeCourseDeletion } from './supabase-courses-lessons';
 

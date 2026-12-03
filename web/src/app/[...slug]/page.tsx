@@ -89,7 +89,7 @@ export default async function CoursePage({ params }: { params: { slug: string[] 
             if (Array.isArray(enrolledList) && enrolledList.includes(courseData.id)) {
               isEnrolled = true;
             }
-          } catch (e) {}
+          } catch (e) { console.debug('[app\[...slug]\page.tsx] Non-fatal error:', e); }
         }
 
         if (!isEnrolled && userId) {
@@ -114,7 +114,7 @@ export default async function CoursePage({ params }: { params: { slug: string[] 
         if (cookieStore.get('op_mock_archiving_levels')?.value || cookieStore.get('op_allow_sandbox')?.value === 'true') {
           resolvedSandboxAllowed = true;
         }
-      } catch (e) {}
+      } catch (e) { console.debug('[app\[...slug]\page.tsx] Non-fatal error:', e); }
 
       if (!courseData?.isCurriculum && !resolvedSandboxAllowed) {
         try {

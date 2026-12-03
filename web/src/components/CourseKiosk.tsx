@@ -198,6 +198,16 @@ const KIOSK_ARIA_TEXTS: Record<string, Record<string, string>> = {
   }
 };
 
+const KioskCardGlow: React.FC<{ glowClass: string }> = ({ glowClass }) => (
+  <div className={`absolute -right-12 -top-12 w-28 h-28 rounded-full blur-3xl opacity-60 transition-all group-hover/card:scale-125 duration-500 ${glowClass}`} />
+);
+
+const KioskCardIconBadge: React.FC<{ textClass: string; IconComponent: React.ElementType }> = ({ textClass, IconComponent }) => (
+  <div className={`w-10 h-10 rounded-xl bg-slate-950/60 border border-slate-800/40 flex items-center justify-center ${textClass} group-hover/card:scale-110 transition-transform duration-300`}>
+    <IconComponent className="w-5 h-5" />
+  </div>
+);
+
 export const CourseKiosk = ({ lang, mode = 'courses', onCourseClick, onDisciplineClick, title, subtitle }: CourseKioskProps) => {
   const [courses, setCourses] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(0);
@@ -225,7 +235,7 @@ export const CourseKiosk = ({ lang, mode = 'courses', onCourseClick, onDisciplin
             });
             setCourses(activeOnly);
           }
-        } catch (e) {}
+        } catch (e) { console.debug('[components/CourseKiosk.tsx] Non-fatal error:', e); }
       }
     }
 
@@ -401,15 +411,12 @@ export const CourseKiosk = ({ lang, mode = 'courses', onCourseClick, onDisciplin
                   const cardContent = (
                     <div className={`w-full h-full p-6 bg-gradient-to-b ${colors.bg} border ${colors.border} rounded-[28px] backdrop-blur-xl transition-all duration-300 flex flex-col justify-between relative overflow-hidden group/card shadow-lg ${colors.shadow} h-[200px]`}>
                       
-                      {/* Background glow decoration */}
-                      <div className={`absolute -right-12 -top-12 w-28 h-28 rounded-full blur-3xl opacity-60 transition-all group-hover/card:scale-125 duration-500 ${colors.glow}`} />
+                      <KioskCardGlow glowClass={colors.glow} />
 
                       <div>
                         {/* Top Header Row */}
                         <div className="flex justify-between items-start mb-4">
-                          <div className={`w-10 h-10 rounded-xl bg-slate-950/60 border border-slate-800/40 flex items-center justify-center ${colors.text} group-hover/card:scale-110 transition-transform duration-300`}>
-                            <IconComponent className="w-5 h-5" />
-                          </div>
+                          <KioskCardIconBadge textClass={colors.text} IconComponent={IconComponent} />
                           <div className="flex items-center gap-1.5">
                             <span className="px-2 py-0.5 bg-slate-950/80 border border-slate-800 rounded-lg text-[7px] font-black uppercase text-slate-400 tracking-wider">
                               {levelText}
@@ -506,15 +513,12 @@ export const CourseKiosk = ({ lang, mode = 'courses', onCourseClick, onDisciplin
                     >
                       <div className={`w-full h-full p-6 bg-gradient-to-b ${colors.bg} border ${colors.border} rounded-[28px] backdrop-blur-xl transition-all duration-300 flex flex-col justify-between relative overflow-hidden group/card shadow-lg ${colors.shadow} h-[200px]`}>
                         
-                        {/* Background glow decoration */}
-                        <div className={`absolute -right-12 -top-12 w-28 h-28 rounded-full blur-3xl opacity-60 transition-all group-hover/card:scale-125 duration-500 ${colors.glow}`} />
+                        <KioskCardGlow glowClass={colors.glow} />
 
                         <div>
                           {/* Top Header Row */}
                           <div className="flex justify-between items-start mb-4">
-                            <div className={`w-10 h-10 rounded-xl bg-slate-950/60 border border-slate-800/40 flex items-center justify-center ${colors.text} group-hover/card:scale-110 transition-transform duration-300`}>
-                              <IconComponent className="w-5 h-5" />
-                            </div>
+                            <KioskCardIconBadge textClass={colors.text} IconComponent={IconComponent} />
                             <span className="px-2 py-0.5 bg-slate-950/80 border border-slate-800 rounded-lg text-[7px] font-black uppercase text-slate-400 tracking-wider">
                               {item.count} {item.count === 1 ? texts.course_count : texts.courses_count}
                             </span>

@@ -1,3 +1,4 @@
+import { ParameterNumberCard } from './shared/ParameterNumberCard';
 "use client";
 
 import React, { useState } from 'react';
@@ -159,80 +160,16 @@ export const TranslationTab: React.FC<TranslationTabProps> = ({
             </div>
 
             {/* 3. Failed Search Threshold */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Failed Search Threshold")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Number of failed localizations typed by students in search queries to trigger translation recommendations.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={transThreshold} 
-                  onChange={(e) => updateParameter('transThreshold', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-blue-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Searches")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Failed Search Threshold")} description={tr("Number of failed localizations typed by students in search queries to trigger translation recommendations.")} value={transThreshold} onChange={(v) => updateParameter('transThreshold', String(v))} unitLabel={tr("Searches")} valueColorClass="text-blue-400" />
 
             {/* 4. Validations Threshold */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Completions Threshold")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Successful completions by students on a prerequisite version to recommend translation to target languages.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={transValidationsThreshold} 
-                  onChange={(e) => updateParameter('transValidationsThreshold', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-violet-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Completions")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Completions Threshold")} description={tr("Successful completions by students on a prerequisite version to recommend translation to target languages.")} value={transValidationsThreshold} onChange={(v) => updateParameter('transValidationsThreshold', String(v))} unitLabel={tr("Completions")} valueColorClass="text-violet-400" />
 
             {/* 5. Re-evaluation Interval */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Re-evaluation Interval")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("The number of days a refused translation proposal stays in the backlog before being purged from the database, allowing future proposals.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={transReevaluationDays} 
-                  onChange={(e) => updateParameter('transReevaluationDays', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-red-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Days")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Re-evaluation Interval")} description={tr("The number of days a refused translation proposal stays in the backlog before being purged from the database, allowing future proposals.")} value={transReevaluationDays} onChange={(v) => updateParameter('transReevaluationDays', String(v))} unitLabel={tr("Days")} valueColorClass="text-red-400" />
 
             {/* 6. Log Retention Limit */}
-            <div className="flex flex-col gap-2 bg-slate-950 p-5 border border-slate-800 rounded-3xl justify-between hover:border-slate-800 transition-all">
-              <div>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-wider">{tr("Log Retention Limit")}</span>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal">
-                  {tr("Specifies the rolling window for which search history and completions are computed for translation proposals.")}
-                </p>
-              </div>
-              <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-900/60 font-mono">
-                <input 
-                  type="number" 
-                  value={transBacklogRetention} 
-                  onChange={(e) => updateParameter('transBacklogRetention', String(Math.max(1, Number(e.target.value))))}
-                  className="bg-transparent border-none text-orange-400 text-sm font-black focus:outline-none w-20 text-right"
-                />
-                <span className="text-[10px] text-slate-400 font-semibold uppercase">{tr("Days")}</span>
-              </div>
-            </div>
+            <ParameterNumberCard title={tr("Log Retention Limit")} description={tr("Specifies the rolling window for which search history and completions are computed for translation proposals.")} value={transBacklogRetention} onChange={(v) => updateParameter('transBacklogRetention', String(v))} unitLabel={tr("Days")} valueColorClass="text-orange-400" />
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useReadingMode } from './navigationHelpers';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -16,23 +17,9 @@ export const Footer = () => {
   const { language: lang } = useLanguage();
   const t = UI_STRINGS[lang as keyof typeof UI_STRINGS] || UI_STRINGS.EN;
 
-  const [readingMode, setReadingMode] = React.useState('dark');
+  const [readingMode, setReadingMode] = useReadingMode('dark');
 
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedMode = localStorage.getItem('op_reading_mode') || 'dark';
-      setReadingMode(savedMode);
-    }
-
-    const handleGlobalModeChange = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      setReadingMode(customEvent.detail);
-    };
-    window.addEventListener('op_reading_mode_changed', handleGlobalModeChange);
-    return () => {
-      window.removeEventListener('op_reading_mode_changed', handleGlobalModeChange);
-    };
-  }, []);
+  
 
   const isPaper = readingMode === 'paper';
   const isFocus = readingMode === 'focus';

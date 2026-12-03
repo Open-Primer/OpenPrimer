@@ -1,0 +1,21 @@
+{
+  "threshold": 15,
+  "minLines": 10,
+  "minTokens": 100,
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/dist/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/scratch/**",
+    "**/drafts_revisions/**",
+    "**/content/**",
+    "**/translations.ts"
+  ],
+  "formatsExts": {
+    "typescript": ["ts", "tsx"],
+    "javascript": ["js", "jsx", "mjs"]
+  }
+}

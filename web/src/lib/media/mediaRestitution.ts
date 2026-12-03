@@ -1,7 +1,10 @@
+import { parseVideoTagAttrs, resolveExternalAudioBuffer } from './videoAudioPasses';
+import { stripMarkdownImageWithCaption } from './figureFormatting';
 import crypto from 'crypto';
 import { validateYouTubeVideo } from './youtubeResolver';
 import { fetchWikimediaAudio, buildLyriaPrompt, generateLyriaAudio, isSpeechAudio } from './wikimediaResolver';
 import { fetchWithTimeout, uploadToSupabaseStorage } from './storageHelpers';
+import { downloadAudioBuffer, downloadAndPersistImageToSupabase } from './storageHelpers';
 import { fetchArchiveOrgMedia } from './factualMediaValidator';
 import { synthesizeSpeech } from './mediaPipeline';
 import { getSafeExtension, compileFinalLabel, renumberFigures } from './figureFormatting';
@@ -34,16 +37,7 @@ export async function repairMediaOnRestitution(mdxContent: string, targetLang: s
   for (const { fullTag, attrsStr } of videosToProcess) {
     if (checkCount >= MAX_CHECKS || repairCount >= MAX_REPAIRS) break;
 
-    const titleMatch = attrsStr.match(/title="([^"]+)"/);
-    const urlMatch = attrsStr.match(/url="([^"]+)"/);
-    const idMatch = attrsStr.match(/id="([^"]+)"/);
-    
-    const title = titleMatch ? titleMatch[1] : '';
-    const originalUrl = urlMatch ? urlMatch[1] : '';
-    const originalId = idMatch ? idMatch[1] : '';
-    
-    const hasDummyUrl = !originalUrl || originalUrl.includes('example.com') || originalUrl.includes('placeholder');
-    const hasDummyId = !originalId || originalId.startsWith('placeholder') || originalId.length !== 11;
+    const { title, originalUrl, originalId, hasDummyUrl, hasDummyId } = parseVideoTagAttrs(attrsStr);
     
     let needsResolution = hasDummyUrl || hasDummyId;
     if (!needsResolution && originalId) {
@@ -129,44 +123,7 @@ export async function repairMediaOnRestitution(mdxContent: string, targetLang: s
       repairCount++;
       console.log(`[RESTITUTION-REPAIR] Resolving audio track for: "${title}"`);
       
-      let resolvedUrl = await fetchWikimediaAudio(title);
-      let audioBuffer: Buffer | null = null;
-      let mimeType = 'audio/mpeg';
-
-      if (resolvedUrl) {
-        try {
-          const dlRes = await fetchWithTimeout(resolvedUrl, {}, 6000);
-          if (dlRes.ok) {
-            audioBuffer = Buffer.from(await dlRes.arrayBuffer());
-            const contentType = dlRes.headers.get('content-type') || '';
-            if (contentType.includes('ogg') || resolvedUrl.endsWith('.ogg')) mimeType = 'audio/ogg';
-            else if (contentType.includes('wav') || resolvedUrl.endsWith('.wav')) mimeType = 'audio/wav';
-            else if (contentType.includes('audio/ogg') || resolvedUrl.endsWith('.oga')) mimeType = 'audio/ogg';
-          }
-        } catch (err) {
-          console.warn(`[RESTITUTION-REPAIR] Failed to download audio from ${resolvedUrl}:`, err);
-        }
-      }
-
-      // Step A2: Search for real audio file on Archive.org
-      if (!audioBuffer) {
-        const archiveAudio = await fetchArchiveOrgMedia(title, 'audio');
-        if (archiveAudio?.url) {
-          resolvedUrl = archiveAudio.url;
-          try {
-            const dlRes = await fetchWithTimeout(resolvedUrl, {}, 6000);
-            if (dlRes.ok) {
-              audioBuffer = Buffer.from(await dlRes.arrayBuffer());
-              const contentType = dlRes.headers.get('content-type') || '';
-              if (contentType.includes('ogg') || resolvedUrl.endsWith('.ogg')) mimeType = 'audio/ogg';
-              else if (contentType.includes('wav') || resolvedUrl.endsWith('.wav')) mimeType = 'audio/wav';
-              else if (contentType.includes('audio/ogg') || resolvedUrl.endsWith('.oga')) mimeType = 'audio/ogg';
-            }
-          } catch (err) {
-            console.warn(`[RESTITUTION-REPAIR] Failed to download audio file from archive.org (${resolvedUrl}):`, err);
-          }
-        }
-      }
+      let { audioBuffer, mimeType } = await resolveExternalAudioBuffer(title);
 
       if (!audioBuffer) {
         const lyriaPrompt = buildLyriaPrompt(title);
@@ -233,16 +190,8 @@ export async function repairMediaOnRestitution(mdxContent: string, targetLang: s
       let success = false;
       if (sourceUrl) {
         try {
-          const imageRes = await fetchWithTimeout(sourceUrl, {}, 10000);
-          if (imageRes.ok) {
-            const contentType = imageRes.headers.get('content-type') || 'image/jpeg';
-            if (!contentType.toLowerCase().includes('text/html')) {
-              const buffer = Buffer.from(await imageRes.arrayBuffer());
-              const hash = crypto.createHash('md5').update(sourceUrl).digest('hex');
-              const ext = getSafeExtension(contentType, 'jpg');
-              const fileName = `img_${hash}.${ext}`;
-              
-              const publicUrl = await uploadToSupabaseStorage(fileName, buffer, contentType);
+          const publicUrl = await downloadAndPersistImageToSupabase(sourceUrl, getSafeExtension);
+          if (true) { if (true) {
               if (publicUrl) {
                 const finalAltText = resolution.description || altText;
                 updatedContent = updatedContent.replaceAll(fullMatch, `![${finalAltText}](${publicUrl})`);
@@ -292,20 +241,7 @@ export async function repairMediaOnRestitution(mdxContent: string, targetLang: s
 
       if (!success) {
         // If repair failed, remove the image tag completely as per "Strict No AI Fallbacks for Factual Assets" / "Omit broken images"
-        const imgIndex = updatedContent.indexOf(fullMatch);
-        if (imgIndex !== -1) {
-          const afterImgText = updatedContent.slice(imgIndex + fullMatch.length, imgIndex + fullMatch.length + 300);
-          const captionRegex = /^\s*[\r\n]+\s*\*\s*Figure\s*(?:\d*|[\w\-]+)?\s*[:\-\u2013\u2014]?[\s\S]*?\*/i;
-          const captionMatch = afterImgText.match(captionRegex);
-          if (captionMatch) {
-            const fullMatchWithCaption = updatedContent.slice(imgIndex, imgIndex + fullMatch.length + captionMatch[0].length);
-            updatedContent = updatedContent.replace(fullMatchWithCaption, '');
-          } else {
-            updatedContent = updatedContent.replace(fullMatch, '');
-          }
-        } else {
-          updatedContent = updatedContent.replaceAll(fullMatch, '');
-        }
+        updatedContent = stripMarkdownImageWithCaption(updatedContent, fullMatch);
         console.log(`[RESTITUTION-REPAIR] Removed broken/unresolved markdown image and caption: "${altText}"`);
       }
     }
@@ -353,16 +289,8 @@ export async function repairMediaOnRestitution(mdxContent: string, targetLang: s
 
         if (sourceUrl) {
           try {
-            const imageRes = await fetchWithTimeout(sourceUrl, {}, 10000);
-            if (imageRes.ok) {
-              const contentType = imageRes.headers.get('content-type') || 'image/jpeg';
-              if (!contentType.toLowerCase().includes('text/html')) {
-                const buffer = Buffer.from(await imageRes.arrayBuffer());
-                const hash = crypto.createHash('md5').update(sourceUrl).digest('hex');
-                const ext = getSafeExtension(contentType, 'jpg');
-                const fileName = `img_${hash}.${ext}`;
-                
-                const publicUrl = await uploadToSupabaseStorage(fileName, buffer, contentType);
+            const publicUrl = await downloadAndPersistImageToSupabase(sourceUrl, getSafeExtension);
+          if (true) { if (true) {
                 if (publicUrl) {
                   currentAttrs.src = publicUrl;
                   if (wikidataFallbackUrl) {

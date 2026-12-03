@@ -422,13 +422,13 @@ export async function POST(request: Request) {
     console.error('[API WIDGETS POST ERROR]', err);
     
     if (filePath && fs.existsSync(backupPath)) {
-      try { fs.copyFileSync(backupPath, filePath); fs.unlinkSync(backupPath); } catch {}
+      try { fs.copyFileSync(backupPath, filePath); fs.unlinkSync(backupPath); } catch (_err) { console.debug('[app/api/admin/widgets/route.ts] Non-fatal error:', _err); }
     }
     if (isNew && filePath && fs.existsSync(filePath)) {
-      try { fs.unlinkSync(filePath); } catch {}
+      try { fs.unlinkSync(filePath); } catch (_err) { console.debug('[app/api/admin/widgets/route.ts] Non-fatal error:', _err); }
     }
     if (mdxContentPath && fs.existsSync(mdxContentBackupPath)) {
-      try { fs.copyFileSync(mdxContentBackupPath, mdxContentPath); fs.unlinkSync(mdxContentBackupPath); } catch {}
+      try { fs.copyFileSync(mdxContentBackupPath, mdxContentPath); fs.unlinkSync(mdxContentBackupPath); } catch (_err) { console.debug('[app/api/admin/widgets/route.ts] Non-fatal error:', _err); }
     }
 
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

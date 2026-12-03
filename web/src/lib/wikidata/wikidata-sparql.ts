@@ -309,16 +309,9 @@ export async function resolveEventViaWikidata(name: string, lang: string = 'en')
  * Searches Wikidata for a chemical compound by name and returns formula and SMILES.
  */
 export async function resolveChemicalViaWikidata(name: string, lang: string = 'en'): Promise<{ qid: string; formula: string | null; smiles: string | null } | null> {
-  const targetLang = lang.toLowerCase().split('-')[0];
-  const langs = targetLang === 'en' ? ['en'] : [targetLang, 'en'];
-
-  let searchData = null;
-  for (const l of langs) {
-    const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=${l}&format=json&type=item&limit=5`;
-    searchData = await fetchJson(searchUrl);
-    if (searchData?.search?.length) break;
-  }
-  if (!searchData?.search?.length) return null;
+  const searchResults = await searchWikidataEntities(name, lang);
+  if (!searchResults) return null;
+  const searchData = { search: searchResults };
 
   const chemEntry = searchData.search.find((e: any) => {
     const desc = (e.description || '').toLowerCase();
@@ -357,16 +350,9 @@ export async function resolveChemicalViaWikidata(name: string, lang: string = 'e
  * Searches Wikidata for a defining LaTeX formula (P2534) for a given scientific concept.
  */
 export async function resolveFormulaViaWikidata(name: string, lang: string = 'en'): Promise<{ qid: string; formula: string | null } | null> {
-  const targetLang = lang.toLowerCase().split('-')[0];
-  const langs = targetLang === 'en' ? ['en'] : [targetLang, 'en'];
-
-  let searchData = null;
-  for (const l of langs) {
-    const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=${l}&format=json&type=item&limit=5`;
-    searchData = await fetchJson(searchUrl);
-    if (searchData?.search?.length) break;
-  }
-  if (!searchData?.search?.length) return null;
+  const searchResults = await searchWikidataEntities(name, lang);
+  if (!searchResults) return null;
+  const searchData = { search: searchResults };
 
   const entry = searchData.search[0];
   const qid = entry.id;
@@ -409,3 +395,14 @@ export async function resolvePersonViaWikipedia(name: string, lang: string = 'en
   return { birthYear, deathYear, summary: extract.slice(0, 300) };
 }
 
+
+export async function searchWikidataEntities(name: string, lang: string = 'en'): Promise<any[] | null> {
+  const targetLang = lang.toLowerCase().split('-')[0];
+  const langs = targetLang === 'en' ? ['en'] : [targetLang, 'en'];
+  for (const l of langs) {
+    const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=${l}&format=json&type=item&limit=5`;
+    const searchData = await fetchJson(searchUrl);
+    if (searchData?.search?.length) return searchData.search;
+  }
+  return null;
+}

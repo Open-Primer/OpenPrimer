@@ -551,7 +551,7 @@ export async function getAccessTokenForAccount(account: VertexAccount): Promise<
               console.log(`[VERTEX-POOL] ✅ Fallback OAuth2 token acquired via gcloud CLI for project "${account.projectId}".`);
               return account.cachedToken;
             }
-          } catch (_) {}
+          } catch (_) { console.debug('[lib/vertex/vertex-accounts.ts] Non-fatal error:', _); }
         }
         return null;
       }

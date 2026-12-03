@@ -126,7 +126,7 @@ export async function POST(request: Request) {
       } else {
         firstName = 'Dev';
       }
-    } catch (e) {}
+    } catch (e) { console.debug('[app/api/tutor/chat/route.ts] Non-fatal error:', e); }
 
     const contextInstruction = pageContext
       ? `Context of the studied page:\n---\n${pageContext}\n---\n`
@@ -275,52 +275,12 @@ export async function POST(request: Request) {
           return NextResponse.json({ success: false, error: `Personal provider error: ${errText.slice(0, 200)}` }, { status: res.status });
         }
 
-        const stream = new ReadableStream({
-          async start(controller) {
-            const reader = res.body?.getReader();
-            const decoder = new TextDecoder('utf-8');
-            if (!reader) { controller.close(); return; }
-            try {
-              let buffer = '';
-              while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
-                for (const line of lines) {
-                  const trimmed = line.trim();
-                  if (trimmed.startsWith('data:')) {
-                    const dataStr = trimmed.slice(5).trim();
-                    if (!dataStr || dataStr === '[DONE]') continue;
-                    try {
-                      const parsed = JSON.parse(dataStr);
-                      let chunkText = '';
-                      if (provider === 'openai') {
-                        chunkText = parsed.choices?.[0]?.delta?.content || '';
-                      } else if (provider === 'anthropic') {
-                        chunkText = parsed.delta?.text || '';
-                      } else if (provider === 'gemini') {
-                        chunkText = parsed.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                      }
-                      if (chunkText) {
-                        controller.enqueue(`data: ${JSON.stringify({ text: chunkText })}\n\n`);
-                      }
-                    } catch {}
-                  }
-                }
-              }
-            } catch (err: any) {
-              controller.error(err);
-            } finally {
-              controller.close();
-            }
-          }
-        });
-
-        return new Response(stream, {
-          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' }
-        });
+        return createSseProxyResponse(res, (parsed) => {
+          if (provider === 'openai') return parsed.choices?.[0]?.delta?.content || '';
+          if (provider === 'anthropic') return parsed.delta?.text || '';
+          if (provider === 'gemini') return parsed.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          return '';
+        }, true);
 
       } catch (err: any) {
         console.error(`[TUTOR CHAT] Personal Provider "${provider}" request exception:`, err);
@@ -357,38 +317,7 @@ export async function POST(request: Request) {
       });
 
       if (res && res.ok) {
-        const stream = new ReadableStream({
-          async start(controller) {
-            const reader = res.body?.getReader();
-            const decoder = new TextDecoder('utf-8');
-            if (!reader) { controller.close(); return; }
-            try {
-              let buffer = '';
-              while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split('\n');
-                buffer = lines.pop() || '';
-                for (const line of lines) {
-                  if (line.startsWith('data:')) {
-                    try {
-                      const dataStr = line.slice(5).trim();
-                      if (!dataStr) continue;
-                      const parsed = JSON.parse(dataStr);
-                      const chunkText = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
-                      if (chunkText) controller.enqueue(`data: ${JSON.stringify({ text: chunkText })}\n\n`);
-                    } catch {}
-                  }
-                }
-              }
-            } catch (err: any) { controller.error(err); }
-            finally { controller.close(); }
-          }
-        });
-        return new Response(stream, {
-          headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' }
-        });
+        return createSseProxyResponse(res, (parsed) => parsed.candidates?.[0]?.content?.parts?.[0]?.text || '');
       }
     }
 
@@ -421,44 +350,7 @@ export async function POST(request: Request) {
         });
 
         if (res.ok) {
-          const stream = new ReadableStream({
-            async start(controller) {
-              const reader = res.body?.getReader();
-              const decoder = new TextDecoder('utf-8');
-              if (!reader) { controller.close(); return; }
-              try {
-                let buffer = '';
-                while (true) {
-                  const { done, value } = await reader.read();
-                  if (done) break;
-                  buffer += decoder.decode(value, { stream: true });
-                  const lines = buffer.split('\n');
-                  buffer = lines.pop() || '';
-                  for (const line of lines) {
-                    if (line.startsWith('data:')) {
-                      try {
-                        const rawData = line.slice(5).trim();
-                        if (rawData) {
-                          const parsed = JSON.parse(rawData);
-                          const chunkText = parsed.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                          if (chunkText) {
-                            controller.enqueue(`data: ${JSON.stringify({ text: chunkText })}\n\n`);
-                          }
-                        }
-                      } catch {}
-                    }
-                  }
-                }
-              } catch (err) {
-                controller.error(err);
-              } finally {
-                controller.close();
-              }
-            }
-          });
-          return new Response(stream, {
-            headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' }
-          });
+          return createSseProxyResponse(res, (parsed) => parsed.candidates?.[0]?.content?.parts?.[0]?.text || '');
         } else {
           const errText = await res.text();
           console.error(`[TUTOR CHAT ERROR] AI Studio fallback failed:`, errText);
@@ -479,16 +371,16 @@ export async function POST(request: Request) {
     };
     const responseText = mockResponses[langUpper] || mockResponses.EN;
     const words = responseText.split(' ');
-    const stream = new ReadableStream({
+    const mockStream = new ReadableStream({
       async start(controller) {
-        for (let i = 0; i < words.length; i++) {
-          controller.enqueue(`data: ${JSON.stringify({ text: (i === 0 ? '' : ' ') + words[i] })}\n\n`);
-          await new Promise(r => setTimeout(r, 60));
+        for (const word of words) {
+          controller.enqueue(`data: ${JSON.stringify({ text: word + ' ' })}\n\n`);
+          await new Promise(r => setTimeout(r, 30));
         }
         controller.close();
       }
     });
-    return new Response(stream, {
+    return new Response(mockStream, {
       headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' }
     });
 
@@ -496,4 +388,41 @@ export async function POST(request: Request) {
     console.error(`[TUTOR CHAT ERROR]`, err);
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
+}
+
+function createSseProxyResponse(res: Response, extractText: (parsed: any) => string, skipDoneToken: boolean = false): Response {
+  const stream = new ReadableStream({
+    async start(controller) {
+      const reader = res.body?.getReader();
+      const decoder = new TextDecoder('utf-8');
+      if (!reader) { controller.close(); return; }
+      try {
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const dataStr = trimmed.slice(5).trim();
+            if (!dataStr || (skipDoneToken && dataStr === '[DONE]')) continue;
+            try {
+              const chunkText = extractText(JSON.parse(dataStr));
+              if (chunkText) controller.enqueue(`data: ${JSON.stringify({ text: chunkText })}\n\n`);
+            } catch (_err) { console.debug('[app/api/tutor/chat/route.ts] Non-fatal error:', _err); }
+          }
+        }
+      } catch (err) {
+        controller.error(err);
+      } finally {
+        controller.close();
+      }
+    }
+  });
+  return new Response(stream, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' }
+  });
 }

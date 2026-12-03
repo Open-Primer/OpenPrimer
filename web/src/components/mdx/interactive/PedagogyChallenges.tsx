@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 import { INTERACTIVE_STRINGS } from '../interactive-strings';
 import { getProgressionStorage } from './utils';
+import { useInteractiveAuthStatus } from './useInteractiveAuthStatus';
 import { GuestFootnote } from './GuestFootnote';
 
 export const FeynmanBox = ({ concept, isFinal = false }: { concept: string; isFinal?: boolean }) => {
@@ -14,42 +15,9 @@ export const FeynmanBox = ({ concept, isFinal = false }: { concept: string; isFi
   const [text, setText] = useState('');
   const [feedback, setFeedback] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isReadOnly, setIsReadOnly] = useState(false);
-
-  const isFinalExam = React.useMemo(() => {
-    if (isFinal) return true;
-    if (typeof window === 'undefined') return false;
-    const pathname = window.location.pathname.toLowerCase();
-    return pathname.includes('/evaluation') || pathname.includes('/exam') || pathname.includes('/final');
-  }, [isFinal]);
-
-  useEffect(() => {
-    const handleAuthChange = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      if (customEvent.detail && typeof customEvent.detail.isLoggedIn === 'boolean') {
-        setIsLoggedIn(customEvent.detail.isLoggedIn);
-      }
-    };
-    window.addEventListener('op_auth_state_change', handleAuthChange);
-
-    const session = localStorage.getItem('op_session');
-    const loggedIn = session === 'true';
-    setIsLoggedIn(loggedIn);
-
-    const storage = getProgressionStorage();
-    if (storage) {
-      const visited = JSON.parse(storage.getItem('op_visited_pages') || '[]');
-      if (visited.includes(window.location.pathname)) {
-        setIsReadOnly(true);
-        setText(t.exercise_completed);
-        setFeedback(t.feynman_validated);
-      }
-    }
-
-    return () => {
-      window.removeEventListener('op_auth_state_change', handleAuthChange);
-    };
+  const { isLoggedIn, isReadOnly, setIsReadOnly, isFinalExam } = useInteractiveAuthStatus(isFinal, () => {
+    setText(t.exercise_completed);
+    setFeedback(t.feynman_validated);
   }, [language, t]);
 
   const analyze = async () => {
@@ -123,14 +91,7 @@ export const FeynmanBox = ({ concept, isFinal = false }: { concept: string; isFi
                 setIsReadOnly(false);
                 setText('');
                 setFeedback('');
-                const storage = getProgressionStorage();
-                if (storage) {
-                  const pathname = window.location.pathname;
-                  const visited = JSON.parse(storage.getItem('op_visited_pages') || '[]');
-                  const filtered = visited.filter((p: string) => p !== pathname);
-                  storage.setItem('op_visited_pages', JSON.stringify(filtered));
-                  window.dispatchEvent(new Event('op_progress_updated'));
-                }
+                clearCurrentPageVisited();
               }}
               className="px-3 py-1.5 text-slate-400 hover:text-white hover:bg-slate-800/40 rounded-lg transition-all text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-slate-800/80"
             >
@@ -181,42 +142,9 @@ export const PredictOutcome = ({ scenario, options, isFinal = false }: { scenari
   const [selected, setSelected] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const safeOptions = Array.isArray(options) ? options : [];
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isReadOnly, setIsReadOnly] = useState(false);
-
-  const isFinalExam = React.useMemo(() => {
-    if (isFinal) return true;
-    if (typeof window === 'undefined') return false;
-    const pathname = window.location.pathname.toLowerCase();
-    return pathname.includes('/evaluation') || pathname.includes('/exam') || pathname.includes('/final');
-  }, [isFinal]);
-
-  useEffect(() => {
-    const handleAuthChange = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      if (customEvent.detail && typeof customEvent.detail.isLoggedIn === 'boolean') {
-        setIsLoggedIn(customEvent.detail.isLoggedIn);
-      }
-    };
-    window.addEventListener('op_auth_state_change', handleAuthChange);
-
-    const session = localStorage.getItem('op_session');
-    const loggedIn = session === 'true';
-    setIsLoggedIn(loggedIn);
-
-    const storage = getProgressionStorage();
-    if (storage) {
-      const visited = JSON.parse(storage.getItem('op_visited_pages') || '[]');
-      if (visited.includes(window.location.pathname)) {
-        setIsReadOnly(true);
-        setSelected(0); // Mock first selected
-        setRevealed(true);
-      }
-    }
-
-    return () => {
-      window.removeEventListener('op_auth_state_change', handleAuthChange);
-    };
+  const { isLoggedIn, isReadOnly, setIsReadOnly, isFinalExam } = useInteractiveAuthStatus(isFinal, () => {
+    setSelected(0);
+    setRevealed(true);
   }, []);
 
   const handleSelect = (idx: number) => {
@@ -287,14 +215,7 @@ export const PredictOutcome = ({ scenario, options, isFinal = false }: { scenari
                   setRevealed(false);
                   setSelected(null);
                   setIsReadOnly(false);
-                  const storage = getProgressionStorage();
-                  if (storage) {
-                    const pathname = window.location.pathname;
-                    const visited = JSON.parse(storage.getItem('op_visited_pages') || '[]');
-                    const filtered = visited.filter((p: string) => p !== pathname);
-                    storage.setItem('op_visited_pages', JSON.stringify(filtered));
-                    window.dispatchEvent(new Event('op_progress_updated'));
-                  }
+                  clearCurrentPageVisited();
                 }}
                 className="px-3 py-1.5 text-slate-400 hover:text-white hover:bg-slate-800/40 rounded-lg transition-all text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-slate-800/80"
               >
@@ -312,3 +233,12 @@ export const PredictOutcome = ({ scenario, options, isFinal = false }: { scenari
 };
 
 // Composant Texte Bilingue (Duolingo Style)
+
+function clearCurrentPageVisited() {
+  const storage = getProgressionStorage();
+  if (!storage) return;
+  const pathname = window.location.pathname;
+  const visited = JSON.parse(storage.getItem('op_visited_pages') || '[]');
+  storage.setItem('op_visited_pages', JSON.stringify(visited.filter((p: string) => p !== pathname)));
+  window.dispatchEvent(new Event('op_progress_updated'));
+}

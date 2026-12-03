@@ -45,7 +45,7 @@ export async function GET(request: Request) {
         let extra: any = {};
         try {
           extra = JSON.parse(task.description || '{}');
-        } catch (e) {}
+        } catch (e) { console.debug('[app/api/content/cron/route.ts] Non-fatal error:', e); }
 
         const isFinished = task.status === 'completed' || task.status === 'complete' || task.status === 'failed' || task.status === 'cancelled';
         const completedTime = extra.completedAt ? new Date(extra.completedAt) : new Date(task.created_at || now);

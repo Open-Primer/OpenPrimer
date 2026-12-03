@@ -147,7 +147,7 @@ export default function DatabaseOfflineGame() {
         osc.start(now);
         osc.stop(now + 0.45);
       }
-    } catch (e) {}
+    } catch (e) { console.debug('[components/DatabaseOfflineGame.tsx] Non-fatal error:', e); }
   };
 
   const handleScrambledClick = (word: string, index: number) => {

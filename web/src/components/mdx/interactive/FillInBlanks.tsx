@@ -110,7 +110,7 @@ export const FillInBlanks = ({
             savedIsSubmittedRef.current = true;
           }
         }
-      } catch {}
+      } catch (_err) { console.debug('[components/mdx/interactive/FillInBlanks.tsx] Non-fatal error:', _err); }
     }
   }, [children, storageKey]);
 
@@ -279,7 +279,7 @@ export const FillInBlanks = ({
               setIsReadOnly(true);
             }
           }
-        } catch {}
+        } catch (_err) { console.debug('[components/mdx/interactive/FillInBlanks.tsx] Non-fatal error:', _err); }
       }
     }
 

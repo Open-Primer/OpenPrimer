@@ -42,6 +42,56 @@ export interface HomeAuthModalProps {
   a: any;
 }
 
+const AuthErrorBanner: React.FC<{ message: string }> = ({ message }) => (
+  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[10px] font-semibold flex items-center gap-2">
+    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+    <span>{message}</span>
+  </div>
+);
+
+const AuthPasswordField: React.FC<{
+  id: string;
+  label: string;
+  autoComplete: string;
+  value: string;
+  showPassword: boolean;
+  onToggleShow: () => void;
+  onChange: (v: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  maxLength?: number;
+  paddingClass?: string;
+  footer?: React.ReactNode;
+}> = ({ id, label, autoComplete, value, showPassword, onToggleShow, onChange, onFocus, onBlur, maxLength, paddingClass = 'py-3', footer }) => (
+  <div className="space-y-1">
+    <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">{label}</label>
+    <div className="relative">
+      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+      <input
+        type={showPassword ? 'text' : 'password'}
+        required
+        id={id}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        maxLength={maxLength}
+        placeholder="••••••••••••"
+        className={`w-full bg-slate-950/60 border border-slate-800 rounded-xl ${paddingClass} pl-10 pr-10 text-xs focus:border-blue-500/50 outline-none transition-all text-white placeholder:text-slate-500`}
+      />
+      <button
+        type="button"
+        onClick={onToggleShow}
+        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400 focus:outline-none cursor-pointer"
+      >
+        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+      </button>
+    </div>
+    {footer}
+  </div>
+);
+
 export const HomeAuthModal = ({
   authModal,
   setAuthModal,
@@ -114,12 +164,7 @@ export const HomeAuthModal = ({
                   </p>
                 </div>
 
-                {errorMsg && (
-                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[10px] font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{errorMsg}</span>
-                  </div>
-                )}
+                {errorMsg && <AuthErrorBanner message={errorMsg} />}
 
                 <form onSubmit={handleSignupSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
@@ -156,59 +201,21 @@ export const HomeAuthModal = ({
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">
-                      {a.email_address}
-                    </label>
-                    <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                      <input 
-                        type="email"
-                        required
-                        id="signup-email"
-                        autoComplete="username"
-                        value={email}
-                        onChange={(e) => { setEmail(e.target.value.slice(0, 60)); if (errorMsg) setErrorMsg(''); }}
-                        maxLength={60}
-                        placeholder={s.email_placeholder || "john.doe@email.com"}
-                        className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-3 pl-10 pr-3 text-xs focus:border-blue-500/50 outline-none transition-all text-white placeholder:text-slate-500" 
-                      />
-                    </div>
-                  </div>
+                  <AuthEmailField id="signup-email" label={a.email_address} placeholder={s.email_placeholder || "john.doe@email.com"} value={email} onChange={(v) => { setEmail(v); if (errorMsg) setErrorMsg(''); }} />
 
-                  <div className="space-y-1">
-                    <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">
-                      {a.password}
-                    </label>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                      <input 
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        id="signup-password"
-                        autoComplete="new-password"
-                        value={password}
-                        onChange={(e) => { setPassword(e.target.value.slice(0, 60)); if (errorMsg) setErrorMsg(''); }}
-                        onFocus={() => setIsPasswordFocused(true)}
-                        onBlur={() => setIsPasswordFocused(false)}
-                        maxLength={60}
-                        placeholder="••••••••••••"
-                        className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-3 pl-10 pr-10 text-xs focus:border-blue-500/50 outline-none transition-all text-white placeholder:text-slate-500" 
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400 focus:outline-none cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
-                    <PasswordRequirements 
-                      password={password}
-                      lang={lang}
-                      isFocused={isPasswordFocused}
-                    />
-                  </div>
+                  <AuthPasswordField
+                    id="signup-password"
+                    label={a.password}
+                    autoComplete="new-password"
+                    value={password}
+                    showPassword={showPassword}
+                    onToggleShow={() => setShowPassword(!showPassword)}
+                    onChange={(v) => { setPassword(v.slice(0, 60)); if (errorMsg) setErrorMsg(''); }}
+                    onFocus={() => setIsPasswordFocused(true)}
+                    onBlur={() => setIsPasswordFocused(false)}
+                    maxLength={60}
+                    footer={<PasswordRequirements password={password} lang={lang} isFocused={isPasswordFocused} />}
+                  />
 
                   <div className="space-y-1">
                     <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">
@@ -245,27 +252,7 @@ export const HomeAuthModal = ({
                   </button>
                 </form>
 
-                <div className="relative flex py-4 items-center">
-                  <div className="flex-grow border-t border-slate-800/80"></div>
-                  <span className="flex-shrink mx-4 text-[9px] font-black uppercase tracking-widest text-slate-600">
-                    {a.or || 'OR'}
-                  </span>
-                  <div className="flex-grow border-t border-slate-800/80"></div>
-                </div>
-
-                <button 
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className="w-full py-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-800 text-white font-black text-[9px] uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-3 cursor-pointer"
-                >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-.1.13-1.14 2.19l3.07 2.38c1.8-1.66 2.83-4.1 2.83-6.42z"/>
-                    <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-3.07-2.38c-.9.6-2.05.96-3.26.96-2.5 0-4.61-1.69-5.36-3.97L5.13 18.06C7.15 21.6 10.83 24 12 24z"/>
-                    <path fill="#FBBC05" d="M6.64 15.7c-.2-.6-.31-1.23-.31-1.9s.11-1.3.31-1.9L3.5 9.56C2.69 11.19 2.23 13.01 2.23 15s.46 3.81 1.27 5.44l3.14-2.74z"/>
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.83 0 4.15 2.4 2.23 5.94l3.14 2.74c.75-2.28 2.86-3.93 5.36-3.93z"/>
-                  </svg>
-                  <span>{a.sign_in_google}</span>
-                </button>
+                <GoogleAuthDividerButton orLabel={a.or} googleLabel={a.sign_in_google} onClick={handleGoogleSignIn} />
 
                 <p className="mt-6 text-center text-xs text-slate-600">
                   {a.already_registered} <button onClick={() => { setErrorMsg(''); setAuthModal('login'); }} className="text-blue-500 font-bold hover:underline cursor-pointer">{a.login}</button>
@@ -304,58 +291,21 @@ export const HomeAuthModal = ({
                   </div>
                 )}
 
-                {errorMsg && (
-                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[10px] font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{errorMsg}</span>
-                  </div>
-                )}
+                {errorMsg && <AuthErrorBanner message={errorMsg} />}
 
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">
-                      {a.email_address}
-                    </label>
-                    <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                      <input 
-                        type="email"
-                        required
-                        id="login-email"
-                        autoComplete="username"
-                        value={email}
-                        onChange={(e) => { setEmail(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                        placeholder="name@email.com"
-                        className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-3.5 pl-10 pr-3 text-xs focus:border-blue-500/50 outline-none transition-all text-white placeholder:text-slate-500" 
-                      />
-                    </div>
-                  </div>
+                  <AuthEmailField id="login-email" label={a.email_address} placeholder={s.email_placeholder || "john.doe@email.com"} value={email} onChange={(v) => { setEmail(v); if (errorMsg) setErrorMsg(''); }} />
 
-                  <div className="space-y-1">
-                    <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">
-                      {a.password}
-                    </label>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                      <input 
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        id="login-password"
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={(e) => { setPassword(e.target.value); if (errorMsg) setErrorMsg(''); }}
-                        placeholder="••••••••••••"
-                        className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-3.5 pl-10 pr-10 text-xs focus:border-blue-500/50 outline-none transition-all text-white placeholder:text-slate-500" 
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-400 focus:outline-none cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
-                    <div className="flex justify-end px-1 pt-1">
+                  <AuthPasswordField
+                    id="login-password"
+                    label={a.password}
+                    autoComplete="current-password"
+                    value={password}
+                    showPassword={showPassword}
+                    onToggleShow={() => setShowPassword(!showPassword)}
+                    onChange={(v) => { setPassword(v); if (errorMsg) setErrorMsg(''); }}
+                    paddingClass="py-3.5"
+                    footer={<div className="flex justify-end px-1 pt-1">
                       <button
                         type="button"
                         onClick={() => { setErrorMsg(''); setSuccessMsg(''); setAuthModal('forgot'); }}
@@ -363,8 +313,8 @@ export const HomeAuthModal = ({
                       >
                         {s.forgot_password}
                       </button>
-                    </div>
-                  </div>
+                    </div>}
+                  />
 
                   <button 
                     type="submit"
@@ -374,27 +324,7 @@ export const HomeAuthModal = ({
                   </button>
                 </form>
 
-                <div className="relative flex py-4 items-center">
-                  <div className="flex-grow border-t border-slate-800/80"></div>
-                  <span className="flex-shrink mx-4 text-[9px] font-black uppercase tracking-widest text-slate-600">
-                    {a.or || 'OR'}
-                  </span>
-                  <div className="flex-grow border-t border-slate-800/80"></div>
-                </div>
-
-                <button 
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className="w-full py-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-800 text-white font-black text-[9px] uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-3 cursor-pointer"
-                >
-                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-.1.13-1.14 2.19l3.07 2.38c1.8-1.66 2.83-4.1 2.83-6.42z"/>
-                    <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-3.07-2.38c-.9.6-2.05.96-3.26.96-2.5 0-4.61-1.69-5.36-3.97L5.13 18.06C7.15 21.6 10.83 24 12 24z"/>
-                    <path fill="#FBBC05" d="M6.64 15.7c-.2-.6-.31-1.23-.31-1.9s.11-1.3.31-1.9L3.5 9.56C2.69 11.19 2.23 13.01 2.23 15s.46 3.81 1.27 5.44l3.14-2.74z"/>
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.83 0 4.15 2.4 2.23 5.94l3.14 2.74c.75-2.28 2.86-3.93 5.36-3.93z"/>
-                  </svg>
-                  <span>{a.sign_in_google}</span>
-                </button>
+                <GoogleAuthDividerButton orLabel={a.or} googleLabel={a.sign_in_google} onClick={handleGoogleSignIn} />
 
                 <p className="mt-6 text-center text-xs text-slate-600">
                   {a.new_to_op} <button onClick={() => { setErrorMsg(''); setAuthModal('signup'); }} className="text-blue-500 font-bold hover:underline cursor-pointer">{a.create_an_account}</button>
@@ -461,12 +391,7 @@ export const HomeAuthModal = ({
                   </p>
                 </div>
 
-                {errorMsg && (
-                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[10px] font-semibold flex items-center gap-2">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{errorMsg}</span>
-                  </div>
-                )}
+                {errorMsg && <AuthErrorBanner message={errorMsg} />}
 
                 {successMsg && (
                   <div className="mb-4 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-emerald-400 text-xs font-semibold flex items-start gap-3 shadow-lg shadow-emerald-500/5">
@@ -526,3 +451,50 @@ export const HomeAuthModal = ({
     )}
   </AnimatePresence>
 );
+
+function GoogleAuthDividerButton({ orLabel, googleLabel, onClick }: { orLabel?: string; googleLabel: string; onClick: () => void }) {
+  return (
+    <>
+      <div className="relative flex py-4 items-center">
+        <div className="flex-grow border-t border-slate-800/80" />
+        <span className="flex-shrink mx-4 text-[9px] font-black uppercase tracking-widest text-slate-600">{orLabel || 'OR'}</span>
+        <div className="flex-grow border-t border-slate-800/80" />
+      </div>
+      <button
+        type="button"
+        onClick={onClick}
+        className="w-full py-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 border border-slate-800 hover:border-slate-800 text-white font-black text-[9px] uppercase tracking-widest transition-all shadow-lg flex items-center justify-center gap-3 cursor-pointer"
+      >
+        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.69c-.29 1.5-.1.13-1.14 2.19l3.07 2.38c1.8-1.66 2.83-4.1 2.83-6.42z" />
+          <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-3.07-2.38c-.9.6-2.05.96-3.26.96-2.5 0-4.61-1.69-5.36-3.97L5.13 18.06C7.15 21.6 10.83 24 12 24z" />
+          <path fill="#FBBC05" d="M6.64 15.7c-.2-.6-.31-1.23-.31-1.9s.11-1.3.31-1.9L3.5 9.56C2.69 11.19 2.23 13.01 2.23 15s.46 3.81 1.27 5.44l3.14-2.74z" />
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.83 0 4.15 2.4 2.23 5.94l3.14 2.74c.75-2.28 2.86-3.93 5.36-3.93z" />
+        </svg>
+        <span>{googleLabel}</span>
+      </button>
+    </>
+  );
+}
+
+function AuthEmailField({ id, label, placeholder, value, onChange }: { id: string; label: string; placeholder: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="space-y-1">
+      <label className="text-[8px] font-black text-slate-500 uppercase tracking-widest ml-3">{label}</label>
+      <div className="relative">
+        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+        <input
+          type="email"
+          required
+          id={id}
+          autoComplete="username"
+          value={value}
+          onChange={(e) => onChange(e.target.value.slice(0, 60))}
+          maxLength={60}
+          placeholder={placeholder}
+          className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-3 pl-10 pr-3 text-xs focus:border-blue-500/50 outline-none transition-all text-white placeholder:text-slate-500"
+        />
+      </div>
+    </div>
+  );
+}

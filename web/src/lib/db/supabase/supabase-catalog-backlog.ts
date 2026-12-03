@@ -1,40 +1,16 @@
+import { mapSupabaseCourseRow } from '../helpers';
 import { supabase, supabaseAdmin } from '../../supabase';
 import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
   MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
   TranslationRequestEntry,
   RefusedCourseEntry,
   RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole
+  RefusedRevisionEntry
 } from '../types';
-import {
-  getMockCourses,
-  setMockCourses,
-  getAvailableLanguagesList,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
-} from '../state-store';
-import {
-  handleDatabaseError,
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  getCanonicalCourseId,
-  mockDatabaseProviderHash
-} from '../helpers';
-import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
+import { getMockCourses, setMockCourses, removeCourseTombstone } from '../state-store';
+import { handleDatabaseError } from '../helpers';
+
+
 import { cleanPathSegment } from '../../translations';
 
 
@@ -55,24 +31,7 @@ export const supabaseCatalogBacklogMethods = {
       }).select().single();
       if (error) throw error;
       removeCourseTombstone(data.id);
-      return { data: error ? null : {
-        id: data.id,
-        title: data.title,
-        slug: data.slug,
-        level: data.level,
-        subject: data.subject,
-        description: data.description,
-        languages: data.languages || [],
-        langs: data.languages || [],
-        ects: data.ects || 6,
-        credits: (data.ects || 6) * 100,
-        popularity: data.popularity || 0,
-        is_active: data.is_active,
-        isActive: data.is_active,
-        archivingLevel: data.archiving_level || 0,
-        archivedLanguages: data.archived_languages || [],
-        created_at: data.created_at
-      }, error: null };
+      return { data: error ? null : mapSupabaseCourseRow(data, 6), error: null };
     } catch (e) {
       handleDatabaseError(e);
       return { data: null as any, error: e as any };

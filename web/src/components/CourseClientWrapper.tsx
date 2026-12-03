@@ -6,6 +6,7 @@ import { TopNav, AITutorOverlay } from '@/components/RefinedUI';
 import { AudioReader } from '@/components/AudioReader';
 import { usePathname } from 'next/navigation';
 import { dbService, progressService, isDatabaseConfigured, isSandboxFallbackAllowed } from '@/lib/db';
+import { useActiveCourseByPathname } from '@/lib/useActiveCourseByPathname';
 import { useLanguage } from '@/context/LanguageContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SelectionTutorPopover } from '@/components/course/SelectionTutorPopover';
@@ -42,9 +43,9 @@ export const CourseClientWrapper = ({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [readingMode, setReadingMode] = useState('default'); // 'default', 'paper', 'focus'
   const [isEnrolled, setIsEnrolled] = useState<boolean>(true);
-  const [activeCourse, setActiveCourse] = useState<any | null>(null);
-  const [selection, setSelection] = useState<{ text: string; x: number; y: number } | null>(null);
   const pathname = usePathname();
+  const [activeCourse] = useActiveCourseByPathname(pathname);
+  const [selection, setSelection] = useState<{ text: string; x: number; y: number } | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const [tutorEnabled, setTutorEnabled] = useState(true);
   const [isNavigating, setIsNavigating] = useState(false);
@@ -211,22 +212,7 @@ export const CourseClientWrapper = ({
     return loggedIn ? localStorage : sessionStorage;
   };
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const parts = window.location.pathname.split('/').filter(Boolean);
-      const slug = parts[2];
-      if (slug) {
-        dbService.getAllCourses().then(({ data }) => {
-          if (data) {
-            const matched = data.find((c: any) => c.slug === slug || c.slug?.toLowerCase() === slug.toLowerCase());
-            if (matched) {
-              setActiveCourse(matched);
-            }
-          }
-        });
-      }
-    }
-  }, [pathname]);
+  
 
   useEffect(() => {
     if (activeCourse && language) {
@@ -270,7 +256,7 @@ export const CourseClientWrapper = ({
           try {
             const p = JSON.parse(savedProfile);
             if (p.id) userId = p.id;
-          } catch (e) {}
+          } catch (e) { console.debug('[components/CourseClientWrapper.tsx] Non-fatal error:', e); }
         }
         const lang = typeof window !== 'undefined' ? (localStorage.getItem('openprimer_lang') || 'EN') : 'EN';
         const { data: progressData } = await dbService.getUserProgress(userId, lang);

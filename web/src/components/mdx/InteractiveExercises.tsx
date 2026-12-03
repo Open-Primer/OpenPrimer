@@ -156,20 +156,7 @@ const extractChildComponent = (
 
 export const SolvedExercise = ({ title, children, solution }: SolvedExerciseProps) => {
   const { language } = useLanguage();
-  const dict = STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN;
-  const t = {
-    solved_title: dict.ex_solved_title,
-    unsolved_title: dict.ex_unsolved_title,
-    check: dict.ex_check,
-    hint_btn: dict.ex_hint_btn,
-    show_sol: dict.ex_show_sol,
-    hide_sol: dict.ex_hide_sol,
-    correct: dict.ex_correct,
-    incorrect: dict.ex_incorrect,
-    attempts: dict.ex_attempts,
-    unlocked_sol: dict.ex_unlocked_sol,
-    placeholder: dict.ex_placeholder
-  };
+  const t = getExerciseUiStrings(language);
   const [isOpen, setIsOpen] = useState(false);
 
   // Extract Solution child recursively if present
@@ -265,20 +252,7 @@ export const UnsolvedExercise = ({
   choices
 }: UnsolvedExerciseProps) => {
   const { language } = useLanguage();
-  const dict = STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN;
-  const t = {
-    solved_title: dict.ex_solved_title,
-    unsolved_title: dict.ex_unsolved_title,
-    check: dict.ex_check,
-    hint_btn: dict.ex_hint_btn,
-    show_sol: dict.ex_show_sol,
-    hide_sol: dict.ex_hide_sol,
-    correct: dict.ex_correct,
-    incorrect: dict.ex_incorrect,
-    attempts: dict.ex_attempts,
-    unlocked_sol: dict.ex_unlocked_sol,
-    placeholder: dict.ex_placeholder
-  };
+  const t = getExerciseUiStrings(language);
 
   // Extract custom children recursively if present
   const { cleanNode: childrenAfterInstruction, extracted: extractedInstruction } = extractChildComponent(children, isInstructionElement);
@@ -568,3 +542,20 @@ export const UnsolvedExercise = ({
     </div>
   );
 };
+
+function getExerciseUiStrings(language: string) {
+  const dict = STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN;
+  return {
+    solved_title: dict.ex_solved_title,
+    unsolved_title: dict.ex_unsolved_title,
+    check: dict.ex_check,
+    hint_btn: dict.ex_hint_btn,
+    show_sol: dict.ex_show_sol,
+    hide_sol: dict.ex_hide_sol,
+    correct: dict.ex_correct,
+    incorrect: dict.ex_incorrect,
+    attempts: dict.ex_attempts,
+    unlocked_sol: dict.ex_unlocked_sol,
+    placeholder: dict.ex_placeholder
+  };
+}

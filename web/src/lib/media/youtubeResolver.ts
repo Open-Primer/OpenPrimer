@@ -40,7 +40,7 @@ export async function searchYouTubeVideo(query: string): Promise<string | null> 
           if (braceCount === 0) {
             try {
               ytInitialData = JSON.parse(html.substring(start, i));
-            } catch {}
+            } catch (_err) { console.debug('[lib/media/youtubeResolver.ts] Non-fatal error:', _err); }
           }
         }
       }

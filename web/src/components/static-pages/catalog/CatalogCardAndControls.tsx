@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { CourseTypeIcon, EnrollmentSuccessToast, finalizeEnrollmentNavigation } from '@/components/navigation/navigationHelpers';
 import {
   Search, Sparkles, Book, Clock, Star, CheckCircle2, GraduationCap, X, Bookmark, Play, Plus
 } from 'lucide-react';
@@ -238,15 +239,7 @@ export const CatalogCourseCard = ({
           ) : null}
 
           <div className="flex justify-between items-start mb-6 w-full gap-4">
-            {course.isCurriculum ? (
-              <div className="w-12 h-12 bg-violet-600/10 rounded-2xl flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform flex-shrink-0" title={t.complete_curriculum || "Complete Curriculum"}>
-                <GraduationCap className="w-6 h-6" />
-              </div>
-            ) : (
-              <div className="w-12 h-12 bg-blue-600/10 rounded-2xl flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform flex-shrink-0">
-                <Book className="w-6 h-6" />
-              </div>
-            )}
+            <CourseTypeIcon isCurriculum={course.isCurriculum} curriculumTitle={t.complete_curriculum || "Complete Curriculum"} />
             <div className="flex flex-col items-end gap-2 flex-1 mr-8">
               <div className="flex gap-2 items-center flex-wrap justify-end">
                 {course.isCurriculum ? (
@@ -356,28 +349,13 @@ export const CatalogCourseCard = ({
                       try {
                         const p = JSON.parse(savedProfile);
                         if (p.id) userId = p.id;
-                      } catch (err) {}
+                      } catch (err) { console.debug('[components/static-pages/catalog/CatalogCardAndControls.tsx] Non-fatal error:', err); }
                     }
                     await dbService.enrollInCourse(userId, course.id);
                     setEnrolledIds(prev => [...prev, course.id]);
                     
                     setEnrollmentSuccess(true);
-                    const courseToOpen = course;
-                    setSelectedEnrollCourse(null);
-                    window.dispatchEvent(new Event('op_progress_updated'));
-                    
-                    if (courseToOpen.languages && courseToOpen.languages.length > 0) {
-                      const currentLangLower = lang.toLowerCase();
-                      const supportsCurrentLang = courseToOpen.languages.some((l: string) => l.toLowerCase() === currentLangLower);
-                      if (!supportsCurrentLang) {
-                        setActiveLang(courseToOpen.languages[0].toUpperCase());
-                      }
-                    }
-
-                    setTimeout(() => {
-                      setEnrollmentSuccess(false);
-                      navigateToCourse(courseToOpen);
-                    }, 2000);
+                    finalizeEnrollmentNavigation({ courseToOpen: course, lang, setActiveLang, setSelectedEnrollCourse, setEnrollmentSuccess, navigateToCourse });
                   } else {
                     navigateToCourse(course, true);
                   }
@@ -448,20 +426,6 @@ export const CatalogPopups = ({
       )}
     </AnimatePresence>
 
-    <AnimatePresence>
-      {enrollmentSuccess && (
-        <motion.div 
-          initial={{ opacity: 0, y: -20, x: "-50%" }}
-          animate={{ opacity: 1, y: 0, x: "-50%" }}
-          exit={{ opacity: 0, y: -20, x: "-50%" }}
-          className="fixed top-24 left-1/2 px-6 py-3.5 rounded-full bg-slate-900/90 border border-emerald-500/30 shadow-2xl flex items-center gap-3 z-[12000] backdrop-blur-xl"
-        >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 animate-pulse" />
-          <span className="text-xs font-bold text-slate-100 tracking-wide">
-            {ENROLL_SUCCESS_STRINGS[lang.toUpperCase()] || ENROLL_SUCCESS_STRINGS.EN}
-          </span>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <EnrollmentSuccessToast visible={enrollmentSuccess} message={ENROLL_SUCCESS_STRINGS[lang.toUpperCase()] || ENROLL_SUCCESS_STRINGS.EN} />
   </>
 );

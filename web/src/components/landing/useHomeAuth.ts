@@ -95,7 +95,7 @@ export function useHomeAuth({
           setErrorMsg(getLocalString('email_already_registered', lang));
           return;
         }
-      } catch (err) {}
+      } catch (err) { console.debug('[components/landing/useHomeAuth.ts] Non-fatal error:', err); }
     }
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^+=._\-\[\]{}()]).{12,}$/;
@@ -172,6 +172,60 @@ export function useHomeAuth({
 
     const emailLower = email.toLowerCase().trim();
 
+  const finalizeUserLogin = (profile: Record<string, any>, syncGuestPrefsToCloud: boolean) => {
+    const isVerified = localStorage.getItem('op_registration_verified') === 'true';
+    const hasLoggedInBefore = localStorage.getItem('op_logged_in_before') === 'true';
+
+    if (isVerified && !hasLoggedInBefore) {
+      const redirectUrl = sessionStorage.getItem('op_auth_redirect');
+      if (!redirectUrl) {
+        localStorage.setItem('op_show_welcome_catalog_popup', 'true');
+      }
+      localStorage.setItem('op_logged_in_before', 'true');
+    }
+
+    const GUEST_KEYS = ['op_guest_audio_volume', 'op_guest_audio_rate', 'op_guest_audio_voice_id', 'op_guest_audio_read_course', 'op_guest_tts_enabled'] as const;
+    const guestVolume = sessionStorage.getItem('op_guest_audio_volume');
+    const guestRate = sessionStorage.getItem('op_guest_audio_rate');
+    const guestVoiceId = sessionStorage.getItem('op_guest_audio_voice_id');
+    const guestReadCourse = sessionStorage.getItem('op_guest_audio_read_course');
+    const guestTtsEnabled = sessionStorage.getItem('op_guest_tts_enabled');
+    const hasGuestPrefs = GUEST_KEYS.some(k => sessionStorage.getItem(k) !== null);
+
+    if (hasGuestPrefs) {
+      const settingsToSync: Record<string, any> = {};
+      if (guestVolume !== null) { profile.audioVolume = Number(guestVolume); settingsToSync.audioVolume = Number(guestVolume); }
+      if (guestRate !== null) { profile.audioRate = Number(guestRate); settingsToSync.audioRate = Number(guestRate); }
+      if (guestVoiceId !== null) { profile.audioVoiceId = guestVoiceId; settingsToSync.audioVoiceId = guestVoiceId; }
+      if (guestReadCourse !== null) { profile.audioReadCourse = guestReadCourse === 'true'; settingsToSync.audioReadCourse = guestReadCourse === 'true'; }
+      if (guestTtsEnabled !== null) { profile.ttsEnabled = guestTtsEnabled === 'true'; settingsToSync.ttsEnabled = guestTtsEnabled === 'true'; }
+      profile.audioReadTutor = true;
+
+      if (syncGuestPrefsToCloud) {
+        import('@/lib/db').then(async ({ dbService }) => {
+          await dbService.updateUserSettings(profile.id, settingsToSync);
+        }).catch(e => console.warn('[Auth] Could not sync guest audio prefs to cloud:', e));
+      }
+
+      GUEST_KEYS.forEach(k => sessionStorage.removeItem(k));
+      sessionStorage.removeItem('op_guest_audio_read_tutor');
+    }
+
+    localStorage.setItem('op_user_profile', JSON.stringify(profile));
+    localStorage.setItem('op_session', 'true');
+    window.dispatchEvent(new CustomEvent('op_auth_state_change', { detail: { isLoggedIn: true } }));
+    setIsLoggedIn(true);
+    setAuthModal(null);
+
+    const redirectUrl = sessionStorage.getItem('op_auth_redirect');
+    if (redirectUrl) {
+      sessionStorage.removeItem('op_auth_redirect');
+      window.location.href = redirectUrl;
+    } else {
+      router.push(profile.role === 'admin' ? '/admin' : '/catalog');
+    }
+  };
+
     if (isDatabaseConfigured) {
       try {
         const { supabase: sClient } = await import("@/lib/supabase");
@@ -194,17 +248,6 @@ export function useHomeAuth({
             .single();
 
           if (profileData) {
-            const isVerified = localStorage.getItem('op_registration_verified') === 'true';
-            const hasLoggedInBefore = localStorage.getItem('op_logged_in_before') === 'true';
-
-            if (isVerified && !hasLoggedInBefore) {
-              const redirectUrl = sessionStorage.getItem('op_auth_redirect');
-              if (!redirectUrl) {
-                localStorage.setItem('op_show_welcome_catalog_popup', 'true');
-              }
-              localStorage.setItem('op_logged_in_before', 'true');
-            }
-
             const profile: Record<string, any> = {
               id: profileData.id,
               firstName: (profileData.name || '').split(' ')[0],
@@ -214,52 +257,7 @@ export function useHomeAuth({
               role: profileData.role || 'student',
               isVerified: profileData.is_email_verified
             };
-
-            const GUEST_KEYS = ['op_guest_audio_volume', 'op_guest_audio_rate', 'op_guest_audio_voice_id', 'op_guest_audio_read_course', 'op_guest_tts_enabled'] as const;
-            const guestVolume    = sessionStorage.getItem('op_guest_audio_volume');
-            const guestRate      = sessionStorage.getItem('op_guest_audio_rate');
-            const guestVoiceId   = sessionStorage.getItem('op_guest_audio_voice_id');
-            const guestReadCourse = sessionStorage.getItem('op_guest_audio_read_course');
-            const guestTtsEnabled = sessionStorage.getItem('op_guest_tts_enabled');
-            const hasGuestPrefs  = GUEST_KEYS.some(k => sessionStorage.getItem(k) !== null);
-
-            if (hasGuestPrefs) {
-              if (guestVolume !== null)    profile.audioVolume    = Number(guestVolume);
-              if (guestRate !== null)      profile.audioRate      = Number(guestRate);
-              if (guestVoiceId !== null)   profile.audioVoiceId   = guestVoiceId;
-              if (guestReadCourse !== null) profile.audioReadCourse = guestReadCourse === 'true';
-              if (guestTtsEnabled !== null) profile.ttsEnabled = guestTtsEnabled === 'true';
-              profile.audioReadTutor = true;
-
-              import('@/lib/db').then(async ({ dbService }) => {
-                const settingsToSync: Record<string, any> = {};
-                if (guestVolume !== null)    settingsToSync.audioVolume    = Number(guestVolume);
-                if (guestRate !== null)      settingsToSync.audioRate      = Number(guestRate);
-                if (guestVoiceId !== null)   settingsToSync.audioVoiceId   = guestVoiceId;
-                if (guestReadCourse !== null) settingsToSync.audioReadCourse = guestReadCourse === 'true';
-                if (guestTtsEnabled !== null) settingsToSync.ttsEnabled = guestTtsEnabled === 'true';
-                await dbService.updateUserSettings(profile.id, settingsToSync);
-              }).catch(e => console.warn('[Auth] Could not sync guest audio prefs to cloud:', e));
-
-              GUEST_KEYS.forEach(k => sessionStorage.removeItem(k));
-              sessionStorage.removeItem('op_guest_audio_read_tutor');
-            }
-
-            localStorage.setItem('op_user_profile', JSON.stringify(profile));
-            localStorage.setItem('op_session', 'true');
-
-            window.dispatchEvent(new CustomEvent('op_auth_state_change', { detail: { isLoggedIn: true } }));
-
-            setIsLoggedIn(true);
-            setAuthModal(null);
-
-            const redirectUrl = sessionStorage.getItem('op_auth_redirect');
-            if (redirectUrl) {
-              sessionStorage.removeItem('op_auth_redirect');
-              window.location.href = redirectUrl;
-            } else {
-              router.push(profile.role === 'admin' ? '/admin' : '/catalog');
-            }
+            finalizeUserLogin(profile, true);
             return;
           }
         }
@@ -280,17 +278,6 @@ export function useHomeAuth({
         const isPasswordCorrect = expectedPassword === inputHash || expectedPassword === password;
 
         if (isPasswordCorrect) {
-          const isVerified = localStorage.getItem('op_registration_verified') === 'true';
-          const hasLoggedInBefore = localStorage.getItem('op_logged_in_before') === 'true';
-
-          if (isVerified && !hasLoggedInBefore) {
-            const redirectUrl = sessionStorage.getItem('op_auth_redirect');
-            if (!redirectUrl) {
-              localStorage.setItem('op_show_welcome_catalog_popup', 'true');
-            }
-            localStorage.setItem('op_logged_in_before', 'true');
-          }
-
           const profile: Record<string, any> = {
             id: matchedUser.id,
             firstName: matchedUser.name.split(' ')[0],
@@ -300,42 +287,7 @@ export function useHomeAuth({
             role: matchedUser.role,
             isVerified: matchedUser.isEmailVerified
           };
-
-          const GUEST_KEYS = ['op_guest_audio_volume', 'op_guest_audio_rate', 'op_guest_audio_voice_id', 'op_guest_audio_read_course', 'op_guest_tts_enabled'] as const;
-          const guestVolume    = sessionStorage.getItem('op_guest_audio_volume');
-          const guestRate      = sessionStorage.getItem('op_guest_audio_rate');
-          const guestVoiceId   = sessionStorage.getItem('op_guest_audio_voice_id');
-          const guestReadCourse = sessionStorage.getItem('op_guest_audio_read_course');
-          const guestTtsEnabled = sessionStorage.getItem('op_guest_tts_enabled');
-          const hasGuestPrefs  = GUEST_KEYS.some(k => sessionStorage.getItem(k) !== null);
-
-          if (hasGuestPrefs) {
-            if (guestVolume !== null)    profile.audioVolume    = Number(guestVolume);
-            if (guestRate !== null)      profile.audioRate      = Number(guestRate);
-            if (guestVoiceId !== null)   profile.audioVoiceId   = guestVoiceId;
-            if (guestReadCourse !== null) profile.audioReadCourse = guestReadCourse === 'true';
-            if (guestTtsEnabled !== null) profile.ttsEnabled = guestTtsEnabled === 'true';
-            profile.audioReadTutor = true;
-
-            GUEST_KEYS.forEach(k => sessionStorage.removeItem(k));
-            sessionStorage.removeItem('op_guest_audio_read_tutor');
-          }
-
-          localStorage.setItem('op_user_profile', JSON.stringify(profile));
-          localStorage.setItem('op_session', 'true');
-
-          window.dispatchEvent(new CustomEvent('op_auth_state_change', { detail: { isLoggedIn: true } }));
-
-          setIsLoggedIn(true);
-          setAuthModal(null);
-
-          const redirectUrl = sessionStorage.getItem('op_auth_redirect');
-          if (redirectUrl) {
-            sessionStorage.removeItem('op_auth_redirect');
-            window.location.href = redirectUrl;
-          } else {
-            router.push(matchedUser.role === 'admin' ? '/admin' : '/catalog');
-          }
+          finalizeUserLogin(profile, false);
           return;
         }
       }

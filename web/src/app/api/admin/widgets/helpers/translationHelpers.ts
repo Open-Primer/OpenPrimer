@@ -41,6 +41,70 @@ export function extractLocaleKeysFromCode(code: string): string[] {
   return Array.from(keys);
 }
 
+
+const STANDARD_LOCALE_LANGUAGES = ['en', 'fr', 'es', 'de', 'zh', 'pt', 'ar', 'hi', 'ur'];
+
+async function getAllRegisteredLanguages(contextLabel: string): Promise<string[]> {
+  let allLanguages = [...STANDARD_LOCALE_LANGUAGES];
+  try {
+    const { data: dbLangs } = await supabaseAdmin.from('languages').select('code');
+    if (dbLangs && dbLangs.length > 0) {
+      const dbCodes = dbLangs.map((l: { code: string }) => l.code.toLowerCase());
+      allLanguages = Array.from(new Set([...allLanguages, ...dbCodes]));
+    }
+  } catch (err) {
+    console.error(`[API LOCALES] Error fetching languages (${contextLabel}):`, err);
+  }
+  return allLanguages;
+}
+
+async function loadAndPruneLocaleRecord(
+  localesDir: string,
+  lang: string,
+  oldNameEN: string | undefined,
+  oldDescEN: string | undefined,
+  oldCodeKeys: string[]
+): Promise<{ isStandard: boolean; filePath: string; record: Record<string, string> }> {
+  const isStandard = STANDARD_LOCALE_LANGUAGES.includes(lang);
+  const filePath = path.join(localesDir, `${lang}.ts`);
+  const record: Record<string, string> = {};
+
+  if (isStandard && fs.existsSync(filePath)) {
+    try {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const entryRegex = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+      let match;
+      while ((match = entryRegex.exec(content)) !== null) {
+        record[match[1]] = match[2];
+      }
+    } catch (err) {
+      console.error(`[API LOCALES] Error reading locale file ${lang}.ts:`, err);
+    }
+  }
+
+  if (lang !== 'en') {
+    try {
+      const { data: paramData } = await supabaseAdmin
+        .from('system_parameters')
+        .select('value')
+        .eq('key', `ui_strings_${lang.toUpperCase()}`)
+        .single();
+      if (paramData?.value) {
+        Object.assign(record, JSON.parse(paramData.value));
+      }
+    } catch (err) {
+      console.warn(`[API LOCALES] No existing system_parameters found for key ui_strings_${lang.toUpperCase()}`, err);
+    }
+  }
+
+  if (oldNameEN && record[oldNameEN] !== undefined) delete record[oldNameEN];
+  if (oldDescEN && record[oldDescEN] !== undefined) delete record[oldDescEN];
+  for (const oldKey of oldCodeKeys) {
+    if (record[oldKey] !== undefined) delete record[oldKey];
+  }
+  return { isStandard, filePath, record };
+}
+
 export async function updateLocalesForWidgetAndCodeKeys(
   oldNameEN: string | undefined,
   newNameEN: string,
@@ -51,69 +115,12 @@ export async function updateLocalesForWidgetAndCodeKeys(
   oldCodeKeys: string[],
   newCodeKeys: string[]
 ) {
-  const standardLanguages = ['en', 'fr', 'es', 'de', 'zh', 'pt', 'ar', 'hi', 'ur'];
-  let allLanguages = [...standardLanguages];
-
-  try {
-    const { data: dbLangs } = await supabaseAdmin
-      .from('languages')
-      .select('code');
-    if (dbLangs && dbLangs.length > 0) {
-      const dbCodes = dbLangs.map(l => l.code.toLowerCase());
-      allLanguages = Array.from(new Set([...allLanguages, ...dbCodes]));
-    }
-  } catch (err) {
-    console.error('[API LOCALES] Error fetching registered languages for dynamic localization:', err);
-  }
+  const allLanguages = await getAllRegisteredLanguages('locale sync');
 
   const localesDir = path.join(process.cwd(), 'src', 'app', 'admin', 'curriculum', 'locales');
   
   for (const lang of allLanguages) {
-    const isStandard = standardLanguages.includes(lang);
-    const filePath = path.join(localesDir, `${lang}.ts`);
-    const record: Record<string, string> = {};
-
-    if (isStandard && fs.existsSync(filePath)) {
-      try {
-        const content = fs.readFileSync(filePath, 'utf8');
-        const entryRegex = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
-        let match;
-        while ((match = entryRegex.exec(content)) !== null) {
-          record[match[1]] = match[2];
-        }
-      } catch (err) {
-        console.error(`[API LOCALES] Error reading locale file ${lang}.ts:`, err);
-      }
-    }
-
-    if (lang !== 'en') {
-      try {
-        const { data: paramData } = await supabaseAdmin
-          .from('system_parameters')
-          .select('value')
-          .eq('key', `ui_strings_${lang.toUpperCase()}`)
-          .single();
-        if (paramData?.value) {
-          const dbRecord = JSON.parse(paramData.value);
-          Object.assign(record, dbRecord);
-        }
-      } catch (err) {
-        console.warn(`[API LOCALES] No existing system_parameters found for key ui_strings_${lang.toUpperCase()}`);
-      }
-    }
-    
-    if (oldNameEN && record[oldNameEN] !== undefined) {
-      delete record[oldNameEN];
-    }
-    if (oldDescEN && record[oldDescEN] !== undefined) {
-      delete record[oldDescEN];
-    }
-
-    for (const oldKey of oldCodeKeys) {
-      if (record[oldKey] !== undefined) {
-        delete record[oldKey];
-      }
-    }
+    const { isStandard, filePath, record } = await loadAndPruneLocaleRecord(localesDir, lang, oldNameEN, oldDescEN, oldCodeKeys);
     
     if (lang === 'en') {
       record[newNameEN] = newNameEN;
@@ -184,20 +191,7 @@ export async function updateDraftTranslationsCache(
     draft.draftTranslations = {};
   }
   
-  const standardLanguages = ['en', 'fr', 'es', 'de', 'zh', 'pt', 'ar', 'hi', 'ur'];
-  let allLanguages = [...standardLanguages];
-
-  try {
-    const { data: dbLangs } = await supabaseAdmin
-      .from('languages')
-      .select('code');
-    if (dbLangs && dbLangs.length > 0) {
-      const dbCodes = dbLangs.map(l => l.code.toLowerCase());
-      allLanguages = Array.from(new Set([...allLanguages, ...dbCodes]));
-    }
-  } catch (err) {
-    console.error('[API LOCALES] Error fetching languages for draft cache:', err);
-  }
+  const allLanguages = await getAllRegisteredLanguages('locale sync');
   
   for (const lang of allLanguages) {
     if (!draft.draftTranslations[lang]) {
@@ -262,69 +256,12 @@ export async function applyDraftTranslationsToLocales(
   }
 
   const draftTranslations = catalogInfo.draft.draftTranslations;
-  const standardLanguages = ['en', 'fr', 'es', 'de', 'zh', 'pt', 'ar', 'hi', 'ur'];
-  let allLanguages = [...standardLanguages];
-
-  try {
-    const { data: dbLangs } = await supabaseAdmin
-      .from('languages')
-      .select('code');
-    if (dbLangs && dbLangs.length > 0) {
-      const dbCodes = dbLangs.map(l => l.code.toLowerCase());
-      allLanguages = Array.from(new Set([...allLanguages, ...dbCodes]));
-    }
-  } catch (err) {
-    console.error('[API LOCALES] Error fetching languages for draft commit:', err);
-  }
+  const allLanguages = await getAllRegisteredLanguages('locale sync');
 
   const localesDir = path.join(process.cwd(), 'src', 'app', 'admin', 'curriculum', 'locales');
 
   for (const lang of allLanguages) {
-    const isStandard = standardLanguages.includes(lang);
-    const filePath = path.join(localesDir, `${lang}.ts`);
-    const record: Record<string, string> = {};
-
-    if (isStandard && fs.existsSync(filePath)) {
-      try {
-        const content = fs.readFileSync(filePath, 'utf8');
-        const entryRegex = /"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
-        let match;
-        while ((match = entryRegex.exec(content)) !== null) {
-          record[match[1]] = match[2];
-        }
-      } catch (err) {
-        console.error(`[API LOCALES] Error reading locale file ${lang}.ts:`, err);
-      }
-    }
-
-    if (lang !== 'en') {
-      try {
-        const { data: paramData } = await supabaseAdmin
-          .from('system_parameters')
-          .select('value')
-          .eq('key', `ui_strings_${lang.toUpperCase()}`)
-          .single();
-        if (paramData?.value) {
-          const dbRecord = JSON.parse(paramData.value);
-          Object.assign(record, dbRecord);
-        }
-      } catch (err) {
-        console.warn(`[API LOCALES] No existing system_parameters found for key ui_strings_${lang.toUpperCase()}`);
-      }
-    }
-
-    if (oldNameEN && record[oldNameEN] !== undefined) {
-      delete record[oldNameEN];
-    }
-    if (oldDescEN && record[oldDescEN] !== undefined) {
-      delete record[oldDescEN];
-    }
-
-    for (const oldKey of oldCodeKeys) {
-      if (record[oldKey] !== undefined) {
-        delete record[oldKey];
-      }
-    }
+    const { isStandard, filePath, record } = await loadAndPruneLocaleRecord(localesDir, lang, oldNameEN, oldDescEN, oldCodeKeys);
 
     const draftRecord = draftTranslations[lang] || {};
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { FinalExamRulesCard } from './FinalExamRulesCard';
 import { CheckCircle2, ShieldAlert, Play } from 'lucide-react';
 import { formatDurationText } from '@/lib/translations';
 import { getEvaluationStrings } from './strings';
@@ -62,41 +63,13 @@ export const EvaluationCover: React.FC<EvaluationCoverProps> = ({
 
       {/* Dynamic Aids/Rules Card if Final */}
       {isFinal && (
-        <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-5 text-left max-w-md mx-auto space-y-3.5">
-          <p className="font-black text-rose-400 uppercase tracking-widest text-[10px] flex items-center gap-1.5">
-            <ShieldAlert className="w-4 h-4" />
-            <span>{ql.rulesTitle}</span>
-          </p>
-          <div className="grid grid-cols-2 gap-3 text-xs leading-relaxed text-slate-300 border-t border-slate-800/60 pt-3">
-            <div className="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/50">
-              <span className={calculatorAllowed ? "text-emerald-400" : "text-rose-500"}>
-                {calculatorAllowed ? "✓" : "✖"}
-              </span>
-              <span>{ql.calculator(calculatorAllowed)}</span>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/50">
-              <span className={externalDocumentsAllowed ? "text-emerald-400" : "text-rose-500"}>
-                {externalDocumentsAllowed ? "✓" : "✖"}
-              </span>
-              <span>{ql.documents(externalDocumentsAllowed)}</span>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/50">
-              <span className={webBrowsingAllowed ? "text-emerald-400" : "text-rose-500"}>
-                {webBrowsingAllowed ? "✓" : "✖"}
-              </span>
-              <span>{ql.webBrowsing(webBrowsingAllowed)}</span>
-            </div>
-            <div className="flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/50">
-              <span className={aiTutorAssistanceAllowed ? "text-emerald-400" : "text-rose-500"}>
-                {aiTutorAssistanceAllowed ? "✓" : "✖"}
-              </span>
-              <span>{ql.aiTutor(aiTutorAssistanceAllowed)}</span>
-            </div>
-          </div>
-          <p className="text-[10px] text-slate-500 italic text-center mt-1 select-none">
-            {ql.honorNote}
-          </p>
-        </div>
+        <FinalExamRulesCard
+          language={lang}
+          calculatorAllowed={calculatorAllowed}
+          externalDocumentsAllowed={externalDocumentsAllowed}
+          webBrowsingAllowed={webBrowsingAllowed}
+          aiTutorAssistanceAllowed={aiTutorAssistanceAllowed}
+        />
       )}
 
       {/* Pre-flight Checklist */}

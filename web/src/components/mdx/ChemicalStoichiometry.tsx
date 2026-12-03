@@ -392,28 +392,7 @@ export const ChemicalStoichiometry = ({ equation, reaction, gradeLevel }: { equa
           {currentChem.left.map((comp, i) => (
             <React.Fragment key={`left-${i}`}>
               {i > 0 && <span className="text-slate-500 text-lg font-black mx-1">+</span>}
-              <div className="flex items-center gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
-                <div className="flex flex-col gap-1 items-center bg-slate-950 rounded-xl border border-slate-800 p-1">
-                  <button
-                    onClick={() => updateCoefficient(i, 1)}
-                    className="w-5 h-5 flex items-center justify-center text-[10px] font-bold text-blue-400 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer"
-                  >
-                    +
-                  </button>
-                  <span className="font-mono text-base font-black text-blue-400 min-w-[20px] text-center">
-                    {coefficients[i]}
-                  </span>
-                  <button
-                    onClick={() => updateCoefficient(i, -1)}
-                    className="w-5 h-5 flex items-center justify-center text-[10px] font-bold text-blue-400 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer"
-                  >
-                    -
-                  </button>
-                </div>
-                <span className="font-sans font-extrabold text-slate-200 tracking-wide">
-                  {comp.formula}
-                </span>
-              </div>
+              <StoichiometryCompoundChip formula={comp.formula} coef={coefficients[i]} onInc={() => updateCoefficient(i, 1)} onDec={() => updateCoefficient(i, -1)} />
             </React.Fragment>
           ))}
 
@@ -426,28 +405,7 @@ export const ChemicalStoichiometry = ({ equation, reaction, gradeLevel }: { equa
             return (
               <React.Fragment key={`right-${i}`}>
                 {i > 0 && <span className="text-slate-500 text-lg font-black mx-1">+</span>}
-                <div className="flex items-center gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
-                  <div className="flex flex-col gap-1 items-center bg-slate-950 rounded-xl border border-slate-800 p-1">
-                    <button
-                      onClick={() => updateCoefficient(realIdx, 1)}
-                      className="w-5 h-5 flex items-center justify-center text-[10px] font-bold text-blue-400 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer"
-                    >
-                      +
-                    </button>
-                    <span className="font-mono text-base font-black text-blue-400 min-w-[20px] text-center">
-                      {coefficients[realIdx]}
-                    </span>
-                    <button
-                      onClick={() => updateCoefficient(realIdx, -1)}
-                      className="w-5 h-5 flex items-center justify-center text-[10px] font-bold text-blue-400 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer"
-                    >
-                      -
-                    </button>
-                  </div>
-                  <span className="font-sans font-extrabold text-slate-200 tracking-wide">
-                    {comp.formula}
-                  </span>
-                </div>
+                <StoichiometryCompoundChip formula={comp.formula} coef={coefficients[realIdx]} onInc={() => updateCoefficient(realIdx, 1)} onDec={() => updateCoefficient(realIdx, -1)} />
               </React.Fragment>
             );
           })}
@@ -547,3 +505,16 @@ export const ChemicalStoichiometry = ({ equation, reaction, gradeLevel }: { equa
     </div>
   );
 };
+
+function StoichiometryCompoundChip({ formula, coef, onInc, onDec }: { formula: string; coef: number; onInc: () => void; onDec: () => void }) {
+  return (
+    <div className="flex items-center gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+      <div className="flex flex-col gap-1 items-center bg-slate-950 rounded-xl border border-slate-800 p-1">
+        <button onClick={onInc} className="w-5 h-5 flex items-center justify-center text-[10px] font-bold text-blue-400 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer">+</button>
+        <span className="font-mono text-base font-black text-blue-400 min-w-[20px] text-center">{coef}</span>
+        <button onClick={onDec} className="w-5 h-5 flex items-center justify-center text-[10px] font-bold text-blue-400 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer">-</button>
+      </div>
+      <span className="font-sans font-extrabold text-slate-200 tracking-wide">{formula}</span>
+    </div>
+  );
+}

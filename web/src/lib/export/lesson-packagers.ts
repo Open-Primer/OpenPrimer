@@ -157,68 +157,7 @@ export const generateSimpleZip = (files: { name: string; content: string }[]) =>
     }
 
     // Extract Summary items (two formats: raw items=[...] or preprocessed itemsString="...")
-    const summaryItems: string[] = [];
-    // Format 1: items={["item1", "item2"]} (raw AI output)
-    const summaryRegex = /<Summary\s+items={\[(.*?)\]}\s*\/>/gs;
-    let summaryMatch: RegExpExecArray | null = null;
-    while (true) {
-      summaryMatch = summaryRegex.exec(content);
-      if (!summaryMatch) break;
-      const itemsStr = summaryMatch[1];
-      const strRegex = /"([^"]+)"/g;
-      let strMatch: RegExpExecArray | null = null;
-      while (true) {
-        strMatch = strRegex.exec(itemsStr);
-        if (!strMatch) break;
-        summaryItems.push(strMatch[1]);
-      }
-    }
-    // Format 2: itemsString="item1|||item2" (after preprocessMdx)
-    if (summaryItems.length === 0) {
-      const summaryStrRegex = /<Summary\s+itemsString="([^"]+)"\s*\/>/g;
-      let ssMatch: RegExpExecArray | null = null;
-      while (true) {
-        ssMatch = summaryStrRegex.exec(content);
-        if (!ssMatch) break;
-        ssMatch[1].split('|||').forEach(item => {
-          const trimmed = item.trim();
-          if (trimmed) summaryItems.push(trimmed);
-        });
-      }
-    }
-
-    // Extract Quiz questions (for self-testing)
-    const quizQuestions: string[] = [];
-    const qRegex = /<Question\s+q="([^"]+)"/g;
-    let qMatch: RegExpExecArray | null = null;
-    while (true) {
-      qMatch = qRegex.exec(content);
-      if (!qMatch) break;
-      quizQuestions.push(qMatch[1]);
-    }
-
-    // Extract Tasks/Exercises
-    const tasks: string[] = [];
-    const taskRegex = /<Task[^>]*>([\s\S]*?)<\/Task>/g;
-    while (true) {
-      match = taskRegex.exec(content);
-      if (!match) break;
-      tasks.push(match[1].replace(/<[^>]+>/g, '').trim());
-    }
-
-    // Extract Tips and Ideas
-    const tipsAndIdeas: { type: string; content: string }[] = [];
-    const tipRegex = /<(Tip|Idea)[^>]*>([\s\S]*?)<\/\1>/g;
-    let tMatch: RegExpExecArray | null = null;
-    while (true) {
-      tMatch = tipRegex.exec(content);
-      if (!tMatch) break;
-      const type = tMatch[1];
-      const text = tMatch[2].replace(/<[^>]+>/g, '').trim();
-      if (text) {
-        tipsAndIdeas.push({ type, content: text });
-      }
-    }
+    const { summaryItems, quizQuestions, tasks, tipsAndIdeas } = extractPedagogicalMdxArtifacts(content);
 
     // Build Mindmap Mermaid structure
     let mermaidMindmap = `mindmap\n  root((${title}))\n`;
@@ -306,67 +245,7 @@ export const generateSimpleZip = (files: { name: string; content: string }[]) =>
     }
 
     // Extract Summary (two formats)
-    const summaryItems: string[] = [];
-    // Format 1: raw items={[...]}
-    const summaryRegex = /<Summary\s+items={\[(.*?)\]}\s*\/>/gs;
-    let sMatch: RegExpExecArray | null = null;
-    while (true) {
-      sMatch = summaryRegex.exec(content);
-      if (!sMatch) break;
-      const strRegex = /"([^"]+)"/g;
-      let strMatch: RegExpExecArray | null = null;
-      while (true) {
-        strMatch = strRegex.exec(sMatch[1]);
-        if (!strMatch) break;
-        summaryItems.push(strMatch[1]);
-      }
-    }
-    // Format 2: itemsString="..." (preprocessed)
-    if (summaryItems.length === 0) {
-      const summaryStrRegex = /<Summary\s+itemsString="([^"]+)"\s*\/>/g;
-      let ssMatch: RegExpExecArray | null = null;
-      while (true) {
-        ssMatch = summaryStrRegex.exec(content);
-        if (!ssMatch) break;
-        ssMatch[1].split('|||').forEach(item => {
-          const trimmed = item.trim();
-          if (trimmed) summaryItems.push(trimmed);
-        });
-      }
-    }
-
-    // Extract Quiz questions
-    const quizQuestions: string[] = [];
-    const qRegex = /<Question\s+q="([^"]+)"/g;
-    let qMatch: RegExpExecArray | null = null;
-    while (true) {
-      qMatch = qRegex.exec(content);
-      if (!qMatch) break;
-      quizQuestions.push(qMatch[1]);
-    }
-
-    // Extract Tasks/Exercises
-    const tasks: string[] = [];
-    const taskRegex = /<Task[^>]*>([\s\S]*?)<\/Task>/g;
-    while (true) {
-      match = taskRegex.exec(content);
-      if (!match) break;
-      tasks.push(match[1].replace(/<[^>]+>/g, '').trim());
-    }
-
-    // Extract Tips and Ideas
-    const tipsAndIdeas: { type: string; content: string }[] = [];
-    const tipRegex = /<(Tip|Idea)[^>]*>([\s\S]*?)<\/\1>/g;
-    let tMatch: RegExpExecArray | null = null;
-    while (true) {
-      tMatch = tipRegex.exec(content);
-      if (!tMatch) break;
-      const type = tMatch[1];
-      const text = tMatch[2].replace(/<[^>]+>/g, '').trim();
-      if (text) {
-        tipsAndIdeas.push({ type, content: text });
-      }
-    }
+    const { summaryItems, quizQuestions, tasks, tipsAndIdeas } = extractPedagogicalMdxArtifacts(content);
 
     const htmlContent = `<!DOCTYPE html>
 <html lang="${lang}">
@@ -463,3 +342,38 @@ export {
   exportScorm,
   exportLtiCartridge,
 } from './lms-packagers';
+
+function extractPedagogicalMdxArtifacts(content: string) {
+  const summaryItems: string[] = [];
+  const summaryArrRegex = /<Summary\s+items=\{\[([\s\S]*?)\]\}\s*\/>/g;
+  let match: RegExpExecArray | null = null;
+  while ((match = summaryArrRegex.exec(content)) !== null) {
+    const strRegex = /"([^"]+)"/g;
+    let strMatch: RegExpExecArray | null = null;
+    while ((strMatch = strRegex.exec(match[1])) !== null) summaryItems.push(strMatch[1]);
+  }
+  if (summaryItems.length === 0) {
+    const summaryStrRegex = /<Summary\s+itemsString="([^"]+)"\s*\/>/g;
+    let ssMatch: RegExpExecArray | null = null;
+    while ((ssMatch = summaryStrRegex.exec(content)) !== null) {
+      ssMatch[1].split('|||').forEach(item => { const t = item.trim(); if (t) summaryItems.push(t); });
+    }
+  }
+  const quizQuestions: string[] = [];
+  const qRegex = /<Question\s+q="([^"]+)"/g;
+  let qMatch: RegExpExecArray | null = null;
+  while ((qMatch = qRegex.exec(content)) !== null) quizQuestions.push(qMatch[1]);
+
+  const tasks: string[] = [];
+  const taskRegex = /<Task[^>]*>([\s\S]*?)<\/Task>/g;
+  while ((match = taskRegex.exec(content)) !== null) tasks.push(match[1].replace(/<[^>]+>/g, '').trim());
+
+  const tipsAndIdeas: { type: string; content: string }[] = [];
+  const tipRegex = /<(Tip|Idea)[^>]*>([\s\S]*?)<\/\1>/g;
+  let tMatch: RegExpExecArray | null = null;
+  while ((tMatch = tipRegex.exec(content)) !== null) {
+    const text = tMatch[2].replace(/<[^>]+>/g, '').trim();
+    if (text) tipsAndIdeas.push({ type: tMatch[1], content: text });
+  }
+  return { summaryItems, quizQuestions, tasks, tipsAndIdeas };
+}

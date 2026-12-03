@@ -119,15 +119,7 @@ export function useProposalsEngine({
     // Process academic expansion suggestions (Sovereign Academic Expansion)
     courses.forEach(course => {
       // Count completions ONLY within the backlogRetention period (ignore older completions!)
-      const courseCompletions = completions.filter(c => {
-        const courseIdMatch = c.courseId.toLowerCase() === String(course.id).toLowerCase() || 
-                              c.courseId.toLowerCase() === course.slug.toLowerCase() || 
-                              c.courseId.toLowerCase() === course.title.toLowerCase();
-        if (!courseIdMatch) return false;
-        
-        const elapsedDays = (Date.now() - new Date(c.timestamp).getTime()) / (1000 * 60 * 60 * 24);
-        return elapsedDays <= backlogRetention;
-      });
+      const courseCompletions = filterRecentCourseCompletions(completions, course, backlogRetention);
 
       const validationsCount = courseCompletions.length;
 
@@ -268,15 +260,7 @@ export function useProposalsEngine({
     // Process popular courses for translation (completions >= transValidationsThreshold)
     courses.forEach(course => {
       // Get completions for this course within the transBacklogRetention limit
-      const courseCompletions = completions.filter(c => {
-        const courseIdMatch = c.courseId.toLowerCase() === String(course.id).toLowerCase() || 
-                              c.courseId.toLowerCase() === course.slug.toLowerCase() || 
-                              c.courseId.toLowerCase() === course.title.toLowerCase();
-        if (!courseIdMatch) return false;
-        
-        const elapsedDays = (Date.now() - new Date(c.timestamp).getTime()) / (1000 * 60 * 60 * 24);
-        return elapsedDays <= transBacklogRetention;
-      });
+      const courseCompletions = filterRecentCourseCompletions(completions, course, transBacklogRetention);
 
       const completionsCount = courseCompletions.length;
 
@@ -427,4 +411,14 @@ export function useProposalsEngine({
     setTranslationRequests(dynamicProposals);
   }, [historyList, completions, courses, refusedTranslations, queue, availableLanguages, transValidationsThreshold, transReevaluationDays, transBacklogRetention]);
 
+}
+
+function filterRecentCourseCompletions(completions: any[], course: any, retentionDays: number) {
+  return completions.filter(c => {
+    const cid = c.courseId.toLowerCase();
+    const courseIdMatch = cid === String(course.id).toLowerCase() || cid === course.slug.toLowerCase() || cid === course.title.toLowerCase();
+    if (!courseIdMatch) return false;
+    const elapsedDays = (Date.now() - new Date(c.timestamp).getTime()) / (1000 * 60 * 60 * 24);
+    return elapsedDays <= retentionDays;
+  });
 }

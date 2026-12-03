@@ -94,7 +94,7 @@ export const useAudioPreferences = ({
         if (updates.readTutor !== undefined) p.audioReadTutor = updates.readTutor;
         if (updates.ttsEnabled !== undefined) p.ttsEnabled = updates.ttsEnabled;
         localStorage.setItem('op_user_profile', JSON.stringify(p));
-      } catch (e) {}
+      } catch (e) { console.debug('[components/audio/useAudioPreferences.ts] Non-fatal error:', e); }
     }
 
     if (!savedProfile) return;
@@ -148,7 +148,7 @@ export const useAudioPreferences = ({
           try {
             const p = JSON.parse(savedProfile);
             enabled = p.ttsEnabled !== false;
-          } catch (e) {}
+          } catch (e) { console.debug('[components/audio/useAudioPreferences.ts] Non-fatal error:', e); }
         }
       }
       setTtsEnabled(enabled);
@@ -267,7 +267,7 @@ export const useAudioPreferences = ({
           if (needsSave) {
             localStorage.setItem('op_user_profile', JSON.stringify(p));
           }
-        } catch (err) {}
+        } catch (err) { console.debug('[components/audio/useAudioPreferences.ts] Non-fatal error:', err); }
       }
 
       // Try loading latest profile preferences from Supabase if connected
@@ -332,7 +332,7 @@ export const useAudioPreferences = ({
               }
             }).catch(e => console.warn("[AudioReader] Offline fallback mode enabled for preferences:", e));
           }
-        } catch (err) {}
+        } catch (err) { console.debug('[components/audio/useAudioPreferences.ts] Non-fatal error:', err); }
       }
     }
 

@@ -232,7 +232,7 @@ export async function validateAndFixExternalResources(mdx: string, targetLang: s
                   alternativeUrl = data[3][0];
                 }
               }
-            } catch {}
+            } catch (_err) { console.debug('[lib/ai/validator/resourceOrchestrator.ts] Non-fatal error:', _err); }
           }
 
           // 5. Update the tag (replace URL if found, else strip it)
@@ -265,7 +265,7 @@ export async function validateAndFixExternalResources(mdx: string, targetLang: s
                     break;
                   }
                 }
-              } catch {}
+              } catch (_err) { console.debug('[lib/ai/validator/resourceOrchestrator.ts] Non-fatal error:', _err); }
               if (resolvedUrl) break;
             }
           }

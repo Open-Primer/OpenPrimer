@@ -22,7 +22,7 @@ const supabaseServiceKey = env['SUPABASE_SERVICE_ROLE_KEY'];
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 const cloudRunEndpoint = 'https://openprimer-worker-170696028139.europe-west9.run.app/api/tasks/run';
-const cronSecret = env['CRON_SECRET'] || 'OPSecretGate_280f1019';
+const cronSecret = env['CRON_SECRET'] || '';
 
 async function updateConfig() {
   console.log("Updating Supabase system_parameters with live Cloud Run URL...");
@@ -41,7 +41,7 @@ async function updateConfig() {
     .upsert({ key: 'cronSecret', value: cronSecret }, { onConflict: 'key' });
 
   if (err2) console.error("Error updating cronSecret:", err2.message);
-  else console.log("  ✅ cronSecret updated to:", cronSecret);
+  else console.log("  ✅ cronSecret updated");
 
   // Update maxConcurrentWorkers to 4
   const { error: err3 } = await supabase

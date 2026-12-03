@@ -1,72 +1,18 @@
-import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole,
-  ReportCluster
-} from '../types';
+import { buildDefaultNewUserProfile, buildActiveModuleEntry } from '../helpers';
+import { UserProfile, UserRole } from '../types';
 import {
   getMockCourses,
   setMockCourses,
   getUsers,
   setUsersList,
   getAchievementsList,
-  setAchievementsList,
-  getTutorPersonalitiesList,
-  setTutorPersonalitiesList,
-  getTranslationRequestsList,
-  setTranslationRequestsList,
-  getRefusedCoursesList,
-  setRefusedCoursesList,
-  getRefusedTranslationsList,
-  setRefusedTranslationsList,
-  getRefusedRevisionsList,
-  setRefusedRevisionsList,
-  getAgentMetricsList,
-  setAgentMetricsList,
   getCourseFeedbacks,
-  setCourseFeedbacks,
-  getCourseCompletionsList,
-  setCourseCompletionsList,
-  getContactFeedbacksList,
-  setContactFeedbacksList,
-  getSearchHistoryList,
-  setSearchHistoryList,
-  getReportClusters,
-  setReportClusters,
-  getAvailableLanguagesList,
-  setAvailableLanguagesList,
-  getTranslationEmailsList,
-  setTranslationEmailsList,
-  getSystemParametersList,
-  setSystemParametersList,
-  setLocalStorageItem,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
+  setLocalStorageItem
 } from '../state-store';
-import {
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  mockDatabaseProviderHash,
-  getCanonicalCourseId
-} from '../helpers';
+import { getLocalizedCourseTitleInternal, generatePedagogicalSummary, mockDatabaseProviderHash } from '../helpers';
 import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
-import { cleanPathSegment } from '../../translations';
+
+
 
 
 export const mockUsersProgressMethods = {
@@ -76,7 +22,7 @@ export const mockUsersProgressMethods = {
       if (stored) {
         try {
           setUsersList(JSON.parse(stored));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-users-progress.ts] Non-fatal error:', e); }
       }
     }
     return { data: getUsers(), error: null };
@@ -94,7 +40,7 @@ export const mockUsersProgressMethods = {
       if (stored) {
         try {
           setUsersList(JSON.parse(stored));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-users-progress.ts] Non-fatal error:', e); }
       }
     }
     const found = getUsers().find(u => u.id === id);
@@ -138,23 +84,7 @@ export const mockUsersProgressMethods = {
   },
 
   createUser: async (user: Omit<UserProfile, 'joinedAt' | 'kp' | 'level' | 'isEmailVerified' | 'isBlocked' | 'favorites' | 'aiCoachMessage'>) => {
-    const hashedPassword = user.password ? mockDatabaseProviderHash(user.password) : undefined;
-    const newUser: UserProfile = {
-      ...user,
-      password: hashedPassword,
-      joinedAt: new Date().toISOString().split('T')[0],
-      kp: 0,
-      level: 1,
-      isEmailVerified: true,
-      isBlocked: false,
-      favorites: [],
-      aiCoachMessage: `Welcome ${user.name}!`,
-      audioVolume: 1.0,
-      audioRate: 1.0,
-      audioReadCourse: true,
-      audioReadTutor: true,
-      ttsEnabled: true
-    };
+    const newUser: UserProfile = buildDefaultNewUserProfile(user);
     const list = [newUser, ...getUsers()];
     setUsersList(list);
     setLocalStorageItem('openprimer_users', list);
@@ -167,13 +97,13 @@ export const mockUsersProgressMethods = {
       if (storedUsers) {
         try {
           setUsersList(JSON.parse(storedUsers));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-users-progress.ts] Non-fatal error:', e); }
       }
       const storedCourses = window.localStorage.getItem('openprimer_courses');
       if (storedCourses) {
         try {
           setMockCourses(JSON.parse(storedCourses));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-users-progress.ts] Non-fatal error:', e); }
       }
     }
     
@@ -243,33 +173,7 @@ export const mockUsersProgressMethods = {
       const course = getMockCourses().find(c => c.id === id && (!c.archivingLevel || c.archivingLevel < 2));
       if (!course) return null;
       
-      let prog = progressMap[course.slug || ''] ?? progressMap[id] ?? 0;
-      if (course.isCurriculum && course.childCourses && course.childCourses.length > 0) {
-        let totalChildProgress = 0;
-        let childCount = 0;
-        course.childCourses.forEach((childId: number) => {
-          const childCourse = getMockCourses().find(c => c.id === childId);
-          if (childCourse) {
-            const childProg = progressMap[childCourse.slug || ''] ?? progressMap[childCourse.id] ?? 0;
-            totalChildProgress += childProg;
-            childCount++;
-          }
-        });
-        prog = childCount > 0 ? Math.round(totalChildProgress / childCount) : 0;
-      }
-
-      return {
-        id: course.id,
-        title: getLocalizedCourseTitleInternal(course, activeLang),
-        subject: course.subject,
-        level: course.level,
-        slug: course.slug,
-        progress: prog,
-        created_at: course.created_at || null,
-        last_revision_date: course.last_revision_date || null,
-        isCurriculum: course.isCurriculum || false,
-        childCourses: course.childCourses || []
-      };
+      return buildActiveModuleEntry(course, getMockCourses(), progressMap, activeLang);
     }).filter(Boolean) as any[];
 
     const totalMinutes = progressService.getTotalLearningMinutes();

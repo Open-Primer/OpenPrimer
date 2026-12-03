@@ -1,3 +1,5 @@
+import { useFullscreenEscape } from './useFullscreenEscape';
+import { usePanZoomCanvas } from './usePanZoomCanvas';
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -58,79 +60,26 @@ const ZoomableImage = ({
   [key: string]: any;
 }) => {
   const [isFullscreen, setIsFullscreen] = React.useState(false);
-  const [scale, setScale] = React.useState(1);
-  const [offset, setOffset] = React.useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = React.useState(false);
+  const {
+    scale,
+    setScale,
+    offset,
+    setOffset,
+    isDragging,
+    dragMoveAmount,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleWheel,
+    resetPanZoom,
+  } = usePanZoomCanvas(isFullscreen);
   const { language } = useLanguage();
 
-  const dragStart = React.useRef({ x: 0, y: 0 });
-  const dragMoveAmount = React.useRef(0);
+  useFullscreenEscape(isFullscreen, () => setIsFullscreen(false));
 
-  React.useEffect(() => {
-    if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          setIsFullscreen(false);
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        document.body.style.overflow = '';
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    }
-  }, [isFullscreen]);
+  
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (!isFullscreen) return;
-    setIsDragging(true);
-    dragStart.current = { x: e.clientX - offset.x, y: e.clientY - offset.y };
-    dragMoveAmount.current = 0;
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isFullscreen) return;
-    if (isDragging) {
-      const dx = (e.clientX - offset.x) - dragStart.current.x;
-      const dy = (e.clientY - offset.y) - dragStart.current.y;
-      dragMoveAmount.current += Math.sqrt(dx * dx + dy * dy);
-      setOffset({
-        x: e.clientX - dragStart.current.x,
-        y: e.clientY - dragStart.current.y
-      });
-    }
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleWheel = (e: React.WheelEvent) => {
-    if (!isFullscreen) return;
-    e.preventDefault();
-    
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-    
-    const zoomFactor = 1.15;
-    const nextScale = e.deltaY < 0 ? scale * zoomFactor : scale / zoomFactor;
-    const boundedScale = Math.max(0.1, Math.min(10, nextScale));
-    
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
-    
-    const nextOffsetX = offset.x + (clientX - cx - offset.x) * (1 - boundedScale / scale);
-    const nextOffsetY = offset.y + (clientY - cy - offset.y) * (1 - boundedScale / scale);
-    
-    setScale(boundedScale);
-    setOffset({ x: nextOffsetX, y: nextOffsetY });
-  };
-
-  const resetPanZoom = () => {
-    setScale(1);
-    setOffset({ x: 0, y: 0 });
-  };
+  
 
   const handleCanvasClick = (e: React.MouseEvent) => {
     if (!isFullscreen) return;

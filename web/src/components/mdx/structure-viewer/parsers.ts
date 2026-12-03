@@ -122,21 +122,7 @@ export const parseSDF = (sdfString: string): { atoms: Atom[]; bonds: Bond[] } | 
     }
     
     if (bonds.length === 0) {
-      for (let i = 0; i < atoms.length; i++) {
-        for (let j = i + 1; j < atoms.length; j++) {
-          const a1 = atoms[i];
-          const a2 = atoms[j];
-          const dist = Math.sqrt(
-            (a1.x - a2.x) ** 2 + 
-            (a1.y - a2.y) ** 2 + 
-            (a1.z - a2.z) ** 2
-          );
-          
-          if (dist > 0.4 && dist < 1.95) {
-            bonds.push({ atomA: i, atomB: j });
-          }
-        }
-      }
+      bonds.push(...inferBondsFromDistance(atoms));
     }
     
     return { atoms, bonds };
@@ -178,21 +164,7 @@ export const parseXYZ = (xyzString: string): { atoms: Atom[]; bonds: Bond[] } | 
       });
     }
 
-    for (let i = 0; i < atoms.length; i++) {
-      for (let j = i + 1; j < atoms.length; j++) {
-        const a1 = atoms[i];
-        const a2 = atoms[j];
-        const dist = Math.sqrt(
-          (a1.x - a2.x) ** 2 + 
-          (a1.y - a2.y) ** 2 + 
-          (a1.z - a2.z) ** 2
-        );
-        
-        if (dist > 0.4 && dist < 1.95) {
-          bonds.push({ atomA: i, atomB: j });
-        }
-      }
-    }
+    bonds.push(...inferBondsFromDistance(atoms));
     
     return { atoms, bonds };
   } catch (e) {
@@ -209,3 +181,15 @@ export const darkenColor = (hex: string, percent: number) => {
         B = (num & 0x0000FF) - amt;
   return "#" + (0x1000000 + (R<0?0:R>255?255:R)*0x10000 + (G<0?0:G>255?255:G)*0x100 + (B<0?0:B>255?255:B)).toString(16).slice(1);
 };
+
+function inferBondsFromDistance(atoms: Atom[]): Bond[] {
+  const inferred: Bond[] = [];
+  for (let i = 0; i < atoms.length; i++) {
+    for (let j = i + 1; j < atoms.length; j++) {
+      const a1 = atoms[i], a2 = atoms[j];
+      const dist = Math.sqrt((a1.x - a2.x) ** 2 + (a1.y - a2.y) ** 2 + (a1.z - a2.z) ** 2);
+      if (dist > 0.4 && dist < 1.95) inferred.push({ atomA: i, atomB: j });
+    }
+  }
+  return inferred;
+}

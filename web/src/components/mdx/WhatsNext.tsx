@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { isChildrenEmpty, decodeBase64JsonItems } from './elements/mdxHelpers';
 import { Rocket } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -19,23 +20,6 @@ interface WhatsNextProps {
   children?: React.ReactNode;
 }
 
-const isChildrenEmpty = (children: React.ReactNode): boolean => {
-  if (children === null || children === undefined) return true;
-  if (typeof children === 'string') return children.trim() === '';
-  if (typeof children === 'number') return false;
-  if (Array.isArray(children)) {
-    if (children.length === 0) return true;
-    return children.every(child => isChildrenEmpty(child));
-  }
-  if (React.isValidElement(children)) {
-    const props = children.props as any;
-    if (props && 'children' in props) {
-      return isChildrenEmpty(props.children);
-    }
-    return false;
-  }
-  return false;
-};
 
 export const WhatsNext = ({ title, items, itemsBase64, children }: WhatsNextProps) => {
   const { language } = useLanguage();
@@ -51,19 +35,7 @@ export const WhatsNext = ({ title, items, itemsBase64, children }: WhatsNextProp
 
   const [existsMap, setExistsMap] = React.useState<Record<string, boolean>>({});
 
-  let resolvedItems: WhatsNextItem[] = items || [];
-  if (itemsBase64) {
-    try {
-      const binary = typeof window !== 'undefined'
-        ? window.atob(itemsBase64)
-        : Buffer.from(itemsBase64, 'base64').toString('binary');
-      const percentEncoded = binary.split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('');
-      const decoded = decodeURIComponent(percentEncoded);
-      resolvedItems = JSON.parse(decoded);
-    } catch (e) {
-      console.error("Failed to decode itemsBase64 in WhatsNext:", e);
-    }
-  }
+  const resolvedItems: WhatsNextItem[] = decodeBase64JsonItems<WhatsNextItem>(itemsBase64, items || [], 'WhatsNext');
 
   React.useEffect(() => {
     if (resolvedItems.length === 0) return;

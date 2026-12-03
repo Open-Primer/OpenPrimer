@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { executeTask, cleanupStuckTasks } from '@/lib/tasks';
-import { verifySession } from '@/lib/authHelper';
+import { isAuthorizedTaskRequest } from '@/lib/authHelper';
 import { dispatchTasks } from '@/lib/dispatcher';
 
 export const maxDuration = 300; // Let Next.js / Vercel allow up to 5 minutes (300 seconds)
@@ -11,35 +11,7 @@ export async function POST(request: Request) {
   logs.push(`[${new Date().toISOString()}] Cloud Run Serverless Task worker triggered.`);
 
   // 1. Secure authorization check
-  const authHeader = request.headers.get('authorization');
-  const { searchParams } = new URL(request.url);
-  const secretParam = searchParams.get('secret');
-  const cronSecret = process.env.CRON_SECRET;
-  const isProd = process.env.NODE_ENV === 'production';
-
-  let isAuthorized = false;
-
-  // Option A: CRON_SECRET authorization
-  if (cronSecret && (authHeader === `Bearer ${cronSecret}` || secretParam === cronSecret)) {
-    isAuthorized = true;
-  }
-
-  // Option B: User session authorization (e.g. from Admin Dashboard)
-  if (!isAuthorized) {
-    try {
-      const user = await verifySession(request);
-      if (user) {
-        isAuthorized = true;
-      }
-    } catch (err) {
-      console.error('[SECURITY] Error during verifySession:', err);
-    }
-  }
-
-  // H-2 FIX: Always enforce authorization.
-  // Dev bypass only when ALLOW_OPEN_TASKS=true is explicitly set in the environment.
-  const devBypass = !isProd && process.env.ALLOW_OPEN_TASKS === 'true';
-  if (!devBypass && !isAuthorized) {
+  if (!(await isAuthorizedTaskRequest(request))) {
     console.warn('[SECURITY] Unauthorized access attempt to tasks endpoint.');
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }

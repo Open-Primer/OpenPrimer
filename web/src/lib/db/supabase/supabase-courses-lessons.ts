@@ -1,40 +1,10 @@
+import { mapSupabaseCourseRow } from '../helpers';
 import { supabase, supabaseAdmin } from '../../supabase';
-import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole
-} from '../types';
-import {
-  getMockCourses,
-  setMockCourses,
-  getAvailableLanguagesList,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
-} from '../state-store';
-import {
-  handleDatabaseError,
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  getCanonicalCourseId,
-  mockDatabaseProviderHash
-} from '../helpers';
-import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
+import { TranslationEmailNotification, MockCourse } from '../types';
+import { getMockCourses, setMockCourses, addCourseTombstone } from '../state-store';
+import { handleDatabaseError, getLocalizedCourseTitleInternal } from '../helpers';
+
+
 import { cleanPathSegment } from '../../translations';
 
 
@@ -380,32 +350,7 @@ export const supabaseCoursesLessonsMethods = {
       if (error) throw error;
       if (data) {
         const c = data as any;
-        const mapped: MockCourse = {
-          id: c.id,
-          title: c.title,
-          slug: c.slug,
-          level: c.level,
-          subject: c.subject,
-          description: c.description,
-          languages: c.languages || [],
-          langs: c.languages || [],
-          ects: c.ects || 0,
-          credits: (c.ects || 6) * 100,
-          popularity: c.popularity || 0,
-          is_active: c.is_active,
-          isActive: c.is_active,
-          archivingLevel: c.archiving_level || 0,
-          archivedLanguages: c.archived_languages || [],
-          ratingCount: c.rating_count || 0,
-          averageRating: Number(c.average_rating) || 0,
-          validationsThreshold: c.validations_threshold || 5,
-          created_at: c.created_at,
-          isCurriculum: c.is_curriculum || false,
-          childCourses: c.child_courses || [],
-          translations: c.translations || {},
-          version: c.version || 'v1.0.0',
-          last_revision_date: c.last_revision_date || c.created_at || null
-        };
+        const mapped: MockCourse = mapSupabaseCourseRow(c, 0);
 
 
 
@@ -447,32 +392,7 @@ export const supabaseCoursesLessonsMethods = {
         .lt('archiving_level', 2);
       if (error) throw error;
       if (data) {
-        const dbCourses: MockCourse[] = data.map((c: any) => ({
-          id: c.id,
-          title: c.title,
-          slug: c.slug,
-          level: c.level,
-          subject: c.subject,
-          description: c.description,
-          languages: c.languages || [],
-          langs: c.languages || [],
-          ects: c.ects || 0,
-          credits: (c.ects || 6) * 100,
-          popularity: c.popularity || 0,
-          is_active: c.is_active,
-          isActive: c.is_active,
-          archivingLevel: c.archiving_level || 0,
-          archivedLanguages: c.archived_languages || [],
-          ratingCount: c.rating_count || 0,
-          averageRating: Number(c.average_rating) || 0,
-          validationsThreshold: c.validations_threshold || 5,
-          created_at: c.created_at,
-          isCurriculum: c.is_curriculum || false,
-          childCourses: c.child_courses || [],
-          translations: c.translations || {},
-          version: c.version || 'v1.0.0',
-          last_revision_date: c.last_revision_date || c.created_at || null
-        })).filter((c: MockCourse) => !/test/i.test(c.slug));
+        const dbCourses: MockCourse[] = data.map((c: any) => (mapSupabaseCourseRow(c, 0))).filter((c: MockCourse) => !/test/i.test(c.slug));
 
         // Option A (Strict Barrier): Filter out Curriculums where any child course is not present/active
         const activeCourseIds = new Set(dbCourses.filter(c => !c.isCurriculum).map(c => c.id));

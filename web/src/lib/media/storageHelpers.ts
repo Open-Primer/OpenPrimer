@@ -122,3 +122,66 @@ export async function getGoogleAccessToken(): Promise<string | null> {
     return null;
   }
 }
+
+export async function downloadAudioBuffer(url: string, contextLabel: string = 'audio'): Promise<{ buffer: Buffer; mimeType: string } | null> {
+  try {
+    const dlRes = await fetchWithTimeout(url, {}, 6000);
+    if (!dlRes.ok) return null;
+    const buffer = Buffer.from(await dlRes.arrayBuffer());
+    const contentType = dlRes.headers.get('content-type') || '';
+    let mimeType = 'audio/mpeg';
+    if (contentType.includes('ogg') || url.endsWith('.ogg') || contentType.includes('audio/ogg') || url.endsWith('.oga')) {
+      mimeType = 'audio/ogg';
+    } else if (contentType.includes('wav') || url.endsWith('.wav')) {
+      mimeType = 'audio/wav';
+    }
+    return { buffer, mimeType };
+  } catch (err) {
+    console.warn(`[MEDIA-RESOLVER] Failed to download ${contextLabel} from ${url}:`, err);
+    return null;
+  }
+}
+
+export async function downloadAndPersistImageToSupabase(
+  sourceUrl: string,
+  getSafeExt: (mimeType: string, defaultExt?: string) => string
+): Promise<string | null> {
+  try {
+    let buffer: Buffer | null = null;
+    let contentType = 'image/jpeg';
+    const isLocal = !sourceUrl.startsWith('http://') && !sourceUrl.startsWith('https://') && !sourceUrl.startsWith('//');
+
+    if (isLocal) {
+      const localPath = path.join(process.cwd(), 'public', sourceUrl);
+      if (fs.existsSync(localPath)) {
+        try {
+          buffer = fs.readFileSync(localPath);
+          const ext = path.extname(localPath).toLowerCase();
+          if (ext === '.png') contentType = 'image/png';
+          else if (ext === '.gif') contentType = 'image/gif';
+          else if (ext === '.svg') contentType = 'image/svg+xml';
+          else if (ext === '.webp') contentType = 'image/webp';
+        } catch (err) {
+          console.warn(`[MEDIA-RESOLVER] Failed to read local image ${localPath}:`, err);
+        }
+      } else {
+        console.warn(`[MEDIA-RESOLVER] Local image path ${localPath} does not exist.`);
+      }
+    } else {
+      const imageRes = await fetchWithTimeout(sourceUrl, {}, 20000);
+      if (imageRes.ok) {
+        contentType = imageRes.headers.get('content-type') || 'image/jpeg';
+        buffer = Buffer.from(await imageRes.arrayBuffer());
+      }
+    }
+
+    if (buffer && !contentType.toLowerCase().includes('text/html')) {
+      const hash = crypto.createHash('md5').update(sourceUrl).digest('hex');
+      const ext = getSafeExt(contentType, 'jpg');
+      return await uploadToSupabaseStorage(`img_${hash}.${ext}`, buffer, contentType);
+    }
+  } catch (err) {
+    console.warn(`[MEDIA-RESOLVER] Failed to download or upload image ${sourceUrl}:`, err);
+  }
+  return null;
+}

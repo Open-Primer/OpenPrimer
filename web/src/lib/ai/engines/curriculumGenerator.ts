@@ -1,4 +1,4 @@
-import { getDescriptiveLevelForPrompt, recordMetrics, safeJsonParse } from '@/lib/ai/engines/coreUtils';
+import { getDescriptiveLevelForPrompt, normalizeAcademicLevel, recordMetrics, safeJsonParse } from '@/lib/ai/engines/coreUtils';
 import { isVertexConfigured, compressPromptText } from '@/lib/vertex-client';
 import { apiKey } from './revisionCriticStep';
 import { callVertexAI } from '@/lib/vertex-client';
@@ -6,20 +6,7 @@ import { dbService } from '../../db';
 import { curriculumSchema } from '../schemas';
 
 export async function generateCurriculum(curriculumName: string, levelInput: string, targetLang: string = 'en') {
-  const normalizeLevel = (lvl: string): string => {
-    if (!lvl) return 'beginner';
-    const clean = lvl.trim().toLowerCase();
-    if (clean === 'l1') return 'L1';
-    if (clean === 'l2') return 'L2';
-    if (clean === 'l3') return 'L3';
-    if (clean === 'm1') return 'M1';
-    if (clean === 'm2') return 'M2';
-    const standards = ['foundation_1', 'foundation_2', 'secondary_1', 'secondary_2', 'preuni_1', 'preuni_2', 'preuni_3', 'beginner', 'intermediate', 'advanced', 'expert'];
-    const found = standards.find(s => s === clean);
-    if (found) return found;
-    return clean;
-  };
-  const level = normalizeLevel(levelInput);
+  const level = normalizeAcademicLevel(levelInput);
 
   const promptCurriculum = `You are a Curriculum Planner Agent (Agent 0). Your goal is to structure a full academic curriculum for "${curriculumName}" at the level "${getDescriptiveLevelForPrompt(level)}".
 You must model this curriculum on real-world academic programs (curriculums and syllabus guidelines from schools and universities) for this specific discipline and level, ensuring they reflect natural and realistic educational paths:

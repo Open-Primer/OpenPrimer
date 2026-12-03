@@ -7,6 +7,7 @@ import { CheckCircle2, Circle, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { NavItem } from '@/lib/content';
 import { dbService, progressService, isDatabaseConfigured, isSandboxFallbackAllowed } from '@/lib/db';
+import { useActiveCourseByPathname } from '@/lib/useActiveCourseByPathname';
 import { useLanguage } from '@/context/LanguageContext';
 import { UI_STRINGS } from '@/lib/translations';
 
@@ -41,29 +42,14 @@ export const Sidebar = ({ items, isOpen }: SidebarProps) => {
   const [isEnrolled, setIsEnrolled] = useState<boolean>(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [visitedPages, setVisitedPages] = useState<string[]>([]);
-  const [activeCourse, setActiveCourse] = useState<any | null>(null);
+  const [activeCourse] = useActiveCourseByPathname(pathname);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<{ path: string; name: string; excerpt: string }[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const { language: lang } = useLanguage();
   const t = UI_STRINGS[lang as keyof typeof UI_STRINGS] || UI_STRINGS.EN;
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const parts = window.location.pathname.split('/').filter(Boolean);
-      const slug = parts[2];
-      if (slug) {
-        dbService.getAllCourses().then(({ data }) => {
-          if (data) {
-            const matched = data.find((c: any) => c.slug === slug || c.slug?.toLowerCase() === slug.toLowerCase());
-            if (matched) {
-              setActiveCourse(matched);
-            }
-          }
-        });
-      }
-    }
-  }, [pathname]);
+  
 
   useEffect(() => {
     if (!searchQuery.trim()) {
@@ -166,7 +152,7 @@ export const Sidebar = ({ items, isOpen }: SidebarProps) => {
           try {
             const p = JSON.parse(savedProfile);
             if (p.id) userId = p.id;
-          } catch (e) {}
+          } catch (e) { console.debug('[components/Sidebar.tsx] Non-fatal error:', e); }
         }
         const { data: progressData } = await dbService.getUserProgress(userId, lang);
         if (progressData && active) {
@@ -351,7 +337,7 @@ export const Sidebar = ({ items, isOpen }: SidebarProps) => {
                   try {
                     const p = JSON.parse(savedProfile);
                     if (p.id) userId = p.id;
-                  } catch (err) {}
+                  } catch (err) { console.debug('[components/Sidebar.tsx] Non-fatal error:', err); }
                 }
                 await dbService.enrollInCourse(userId, activeCourse.id);
                 localStorage.setItem('op_show_enrolled_toast', activeCourse.title || activeCourse.name || 'Course');
@@ -443,26 +429,7 @@ export const Sidebar = ({ items, isOpen }: SidebarProps) => {
             const isActive = cleanPath(pathname) === cleanPath(item.path);
             const isCompleted = visitedPages.some(vp => cleanPath(vp) === cleanPath(item.path));
             return (
-              <Link
-                key={item.name}
-                href={item.path || '#'}
-                className={`flex items-center gap-3 px-3 py-2.5 transition-all group ${
-                  isActive
-                    ? 'bg-blue-600/15 text-blue-400 border-s-2 border-blue-500 ps-2.5 rounded-e-xl rounded-s-none'
-                    : 'text-slate-500 hover:bg-slate-900 hover:text-slate-300 rounded-xl'
-                }`}
-              >
-                {isCompleted ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                ) : isActive ? (
-                  <CheckCircle2 className="w-4 h-4 text-blue-500 animate-pulse flex-shrink-0" />
-                ) : (
-                  <Circle className="w-4 h-4 text-slate-800 group-hover:text-slate-600 flex-shrink-0" />
-                )}
-                <span className={`text-[11px] font-bold ${isActive ? 'tracking-tight text-blue-400 font-extrabold' : isCompleted ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {item.name}
-                </span>
-              </Link>
+              <SidebarNavLink key={item.name} name={item.name} href={item.path || '#'} isActive={isActive} isCompleted={isCompleted} />
             );
           }
 
@@ -476,26 +443,7 @@ export const Sidebar = ({ items, isOpen }: SidebarProps) => {
                   const isCompleted = visitedPages.some(vp => cleanPath(vp) === cleanPath(page.path));
 
                   return (
-                    <Link
-                      key={page.name}
-                      href={page.path || '#'}
-                      className={`flex items-center gap-3 px-3 py-2.5 transition-all group ${
-                        isActive
-                          ? 'bg-blue-600/15 text-blue-400 border-s-2 border-blue-500 ps-2.5 rounded-e-xl rounded-s-none'
-                          : 'text-slate-500 hover:bg-slate-900 hover:text-slate-300 rounded-xl'
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                      ) : isActive ? (
-                        <CheckCircle2 className="w-4 h-4 text-blue-500 animate-pulse flex-shrink-0" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-slate-800 group-hover:text-slate-600 flex-shrink-0" />
-                      )}
-                      <span className={`text-[11px] font-bold ${isActive ? 'tracking-tight text-blue-400 font-extrabold' : isCompleted ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {page.name}
-                      </span>
-                    </Link>
+                    <SidebarNavLink key={page.name} name={page.name} href={page.path || '#'} isActive={isActive} isCompleted={isCompleted} />
                   );
                 })}
               </div>
@@ -543,3 +491,27 @@ export const Sidebar = ({ items, isOpen }: SidebarProps) => {
     </aside>
   );
 };
+
+function SidebarNavLink({ name, href, isActive, isCompleted }: { name: string; href: string; isActive: boolean; isCompleted: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-3 px-3 py-2.5 transition-all group ${
+        isActive
+          ? 'bg-blue-600/15 text-blue-400 border-s-2 border-blue-500 ps-2.5 rounded-e-xl rounded-s-none'
+          : 'text-slate-500 hover:bg-slate-900 hover:text-slate-300 rounded-xl'
+      }`}
+    >
+      {isCompleted ? (
+        <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+      ) : isActive ? (
+        <CheckCircle2 className="w-4 h-4 text-blue-500 animate-pulse flex-shrink-0" />
+      ) : (
+        <Circle className="w-4 h-4 text-slate-800 group-hover:text-slate-600 flex-shrink-0" />
+      )}
+      <span className={`text-[11px] font-bold ${isActive ? 'tracking-tight text-blue-400 font-extrabold' : isCompleted ? 'text-slate-400' : 'text-slate-500'}`}>
+        {name}
+      </span>
+    </Link>
+  );
+}

@@ -1,27 +1,10 @@
+import { ChartSvgDefsAndGrid } from './ChartSvgDefsAndGrid';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LINE_COLORS, CHART_STRINGS } from './typesAndConstants';
+import { LINE_COLORS, CHART_STRINGS, type CartesianChartProps } from './typesAndConstants';
 import { useLanguage } from '@/context/LanguageContext';
 
-interface LineChartProps {
-  normalized: any;
-  chartWidth: number;
-  chartHeight: number;
-  width: number;
-  height: number;
-  paddingLeft: number;
-  paddingBottom: number;
-  paddingTop: number;
-  paddingRight: number;
-  getYCoord: (val: number) => number;
-  hoveredItem: any;
-  setHoveredItem: (item: any) => void;
-  tooltipPos: { x: number; y: number };
-  setTooltipPos: (pos: { x: number; y: number }) => void;
-  unit: string;
-  totalSum: number;
-  t: any;
-}
+type LineChartProps = CartesianChartProps;
 
 export const LineChartRender: React.FC<LineChartProps> = ({
   normalized,
@@ -69,30 +52,7 @@ export const LineChartRender: React.FC<LineChartProps> = ({
     return (
       <div className="relative w-full">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible select-none">
-          <defs>
-            {LINE_COLORS.map((color: any, idx: number) => (
-              <linearGradient key={`line-grad-${idx}`} id={`line-grad-${idx}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity={0.2} />
-                <stop offset="100%" stopColor={color} stopOpacity={0.0} />
-              </linearGradient>
-            ))}
-          </defs>
-
-          {/* Grid lines (Y-axis) */}
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio: number, i: number) => {
-            const y = paddingTop + chartHeight * (1 - ratio);
-            const val = (maxValue * ratio).toFixed(0);
-            return (
-              <g key={i} className="opacity-40">
-                <line x1={paddingLeft} y1={y} x2={width - paddingRight} y2={y} stroke="#334155" strokeWidth="0.5" strokeDasharray="4,4" />
-                <text x={paddingLeft - 10} y={y + 4} fill="#94a3b8" fontSize="10" fontWeight="bold" textAnchor="end">{val}{unit}</text>
-              </g>
-            );
-          })}
-
-          {/* Axes */}
-          <line x1={paddingLeft} y1={paddingTop} x2={paddingLeft} y2={height - paddingBottom} stroke="#475569" strokeWidth="1" />
-          <line x1={paddingLeft} y1={height - paddingBottom} x2={width - paddingRight} y2={height - paddingBottom} stroke="#475569" strokeWidth="1" />
+          <ChartSvgDefsAndGrid clipId="chart-clip" width={width} height={height} paddingLeft={paddingLeft} paddingRight={paddingRight} paddingTop={paddingTop} paddingBottom={paddingBottom} chartWidth={chartWidth} chartHeight={chartHeight} maxValue={maxValue} unit={unit} />
 
           {/* Dynamic filled area curves */}
           {normalized.seriesData.map((series: any, idx: number) => {

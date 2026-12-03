@@ -145,28 +145,7 @@ export const widgetsAuditSchema = {
   required: ["approved", "isGlobalRevision", "globalCritique"]
 };
 
-export const revisionAuditSchema = {
-  type: "object",
-  properties: {
-    approved: { type: "boolean" },
-    isGlobalRevision: { type: "boolean" },
-    globalCritique: { type: "string", description: "Detailed critique explaining what to fix globally. MUST be empty if approved is true or isGlobalRevision is false." },
-    sections: {
-      type: "array",
-      description: "List of rejected sections. MUST be empty if approved is true or isGlobalRevision is true. Do NOT include approved sections.",
-      items: {
-        type: "object",
-        properties: {
-          heading: { type: "string" },
-          approved: { type: "boolean", description: "Must strictly be false because only rejected sections are allowed in this array." },
-          critique: { type: "string", description: "Detailed critique explaining what to fix in this specific section." }
-        },
-        required: ["heading", "approved", "critique"]
-      }
-    }
-  },
-  required: ["approved", "isGlobalRevision", "globalCritique"]
-};
+export const revisionAuditSchema = blockNarrativeAuditSchema;
 
 export const revisionQualificationSchema = {
   type: "object",

@@ -30,6 +30,14 @@ tmp/
 
 # Credentials & Service Accounts
 *.json
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.test.json
+!vercel.json
+!web/.jscpd.json
+!mobile/app.json
+!mobile/config.json
 /web/secrets/
 openprimer-free-*.json
 

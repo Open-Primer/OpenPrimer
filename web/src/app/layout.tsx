@@ -67,7 +67,7 @@ export default function RootLayout({
                       document.body.classList.remove('theme-paper', 'theme-focus');
                     }
                   });
-                } catch (e) {}
+                } catch (e) { console.debug('[app/layout.tsx] Non-fatal error:', e); }
               })();
             `,
           }}

@@ -8,7 +8,7 @@ export const getDynamicBadgeCount = (ach: any, courses: any[], achievements: any
       if (Array.isArray(earnedIds) && earnedIds.includes(ach.id)) {
         userEarned = true;
       }
-    } catch (e) {}
+    } catch (e) { console.debug('[app/admin/curriculum/hooks/badgeCountHelper.ts] Non-fatal error:', e); }
   }
 
   const th = (ach.threshold || '').toLowerCase();

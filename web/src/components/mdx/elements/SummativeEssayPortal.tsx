@@ -82,7 +82,7 @@ export const SummativeEssayPortal = ({ childrenArray, durationLimit = 900 }: { c
         try {
           const p = JSON.parse(savedProfile);
           setExtendTime(!!p.extendAssessmentTime);
-        } catch {}
+        } catch (_err) { console.debug('[components/mdx/elements/SummativeEssayPortal.tsx] Non-fatal error:', _err); }
       }
     };
     handlePrefsChange();

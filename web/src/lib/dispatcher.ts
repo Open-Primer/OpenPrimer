@@ -16,7 +16,7 @@ export async function dispatchTasks(baseUrl?: string) {
     const maxParallelTasks = Math.max(1, Math.min(10, parseInt(maxParallelStr, 10) || 4));
 
     const cloudRunUrl = paramMap.get('cloudRunUrl');
-    const cronSecret = paramMap.get('cronSecret') || process.env.CRON_SECRET || 'OPSecretGate_280f1019';
+    const cronSecret = paramMap.get('cronSecret') || process.env.CRON_SECRET || '';
 
     // Determine target URL for worker execution
     let targetWorkerUrl = cloudRunUrl;
@@ -26,7 +26,7 @@ export async function dispatchTasks(baseUrl?: string) {
     }
 
     // Ensure authorization secret query param or bearer header is included
-    if (targetWorkerUrl.startsWith('http') && !targetWorkerUrl.includes('secret=')) {
+    if (cronSecret && targetWorkerUrl.startsWith('http') && !targetWorkerUrl.includes('secret=')) {
       const separator = targetWorkerUrl.includes('?') ? '&' : '?';
       targetWorkerUrl = `${targetWorkerUrl}${separator}secret=${encodeURIComponent(cronSecret)}`;
     }
@@ -78,7 +78,7 @@ export async function dispatchTasks(baseUrl?: string) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${cronSecret}`
+          ...(cronSecret ? { 'Authorization': `Bearer ${cronSecret}` } : {})
         }
       }).then(async res => {
         if (!res.ok) {

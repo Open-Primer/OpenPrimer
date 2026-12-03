@@ -1,5 +1,6 @@
 "use client";
 
+import { decodeBase64JsonItems } from './elements/mdxHelpers';
 import React from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { ExternalLink } from 'lucide-react';
@@ -38,19 +39,7 @@ export function GlossaryBlock({ itemsBase64, items: directItems }: GlossaryBlock
   const langUpper = (language || 'en').toUpperCase();
   const t = LOCALIZED_STRINGS[langUpper] || LOCALIZED_STRINGS.EN;
 
-  let parsedItems: GlossaryItem[] = directItems || [];
-  if (itemsBase64) {
-    try {
-      const binary = typeof window !== 'undefined'
-        ? window.atob(itemsBase64)
-        : Buffer.from(itemsBase64, 'base64').toString('binary');
-      const percentEncoded = binary.split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('');
-      const decoded = decodeURIComponent(percentEncoded);
-      parsedItems = JSON.parse(decoded);
-    } catch (e) {
-      console.error("Failed to decode glossary itemsBase64:", e);
-    }
-  }
+  const parsedItems: GlossaryItem[] = decodeBase64JsonItems<GlossaryItem>(itemsBase64, directItems || [], 'GlossaryBlock');
 
   if (parsedItems.length === 0) {
     return null;

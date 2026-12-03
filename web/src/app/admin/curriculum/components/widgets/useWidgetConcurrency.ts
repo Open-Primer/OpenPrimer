@@ -15,7 +15,7 @@ export function useWidgetAdminConcurrency({ adminId, setAdminId, showToast, tr }
       try {
         const profile = JSON.parse(localStorage.getItem('op_user_profile') || '{}');
         savedAdminId = profile.name || profile.email || localStorage.getItem('op_admin_editor_id') || '';
-      } catch (e) {}
+      } catch (e) { console.debug('[app/admin/curriculum/components/widgets/useWidgetConcurrency.ts] Non-fatal error:', e); }
       if (!savedAdminId) {
         savedAdminId = localStorage.getItem('op_admin_editor_id') || '';
       }
@@ -42,7 +42,7 @@ export function useWidgetAdminConcurrency({ adminId, setAdminId, showToast, tr }
       if (session?.access_token) {
         return { Authorization: `Bearer ${session.access_token}` };
       }
-    } catch (e) {}
+    } catch (e) { console.debug('[app/admin/curriculum/components/widgets/useWidgetConcurrency.ts] Non-fatal error:', e); }
     return {};
   };
 

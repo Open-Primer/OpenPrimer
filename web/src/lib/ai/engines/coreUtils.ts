@@ -1,3 +1,4 @@
+import { getConstraintKeyForLevel } from '../pedagogy-guidelines';
 import fs from 'fs';
 import path from 'path';
 import { TransientNetworkError, StructuralJsonError } from '../../errors';
@@ -35,7 +36,7 @@ export function safeJsonParse(text: string, contextName: string = 'unknown'): an
       try {
         const potentialJson = cleaned.substring(startIdx, endIdx + 1);
         return JSON.parse(potentialJson);
-      } catch (innerErr) {}
+      } catch (innerErr) { console.debug('[lib/ai/engines/coreUtils.ts] Non-fatal error:', innerErr); }
     }
     const startArr = cleaned.indexOf('[');
     const endArr = cleaned.lastIndexOf(']');
@@ -43,7 +44,7 @@ export function safeJsonParse(text: string, contextName: string = 'unknown'): an
       try {
         const potentialJson = cleaned.substring(startArr, endArr + 1);
         return JSON.parse(potentialJson);
-      } catch (innerErr) {}
+      } catch (innerErr) { console.debug('[lib/ai/engines/coreUtils.ts] Non-fatal error:', innerErr); }
     }
     
     console.error(`[safeJsonParse] JSON parse failure in context "${contextName}". Raw length: ${cleaned.length}`);
@@ -199,4 +200,59 @@ export async function mapConcurrent<T, R>(
   const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker());
   await Promise.all(workers);
   return results;
+}
+
+
+export function normalizeAcademicLevel(lvl: string): string {
+  if (!lvl) return 'beginner';
+  const clean = lvl.trim().toLowerCase();
+  if (clean === 'l1') return 'L1';
+  if (clean === 'l2') return 'L2';
+  if (clean === 'l3') return 'L3';
+  if (clean === 'm1') return 'M1';
+  if (clean === 'm2') return 'M2';
+  const standards = [
+    'foundation_1', 'foundation_2', 'secondary_1', 'secondary_2',
+    'preuni_1', 'preuni_2', 'preuni_3', 'beginner', 'intermediate', 'advanced', 'expert'
+  ];
+  return standards.find(s => s === clean) || clean;
+}
+
+export function createCraftsmanBlockContext(item: any, discipline: string, callAIEngine: any) {
+  const levelInput = (item as any).level || 'university_undergrad';
+  const correctedCourseName = (item as any).courseName || (item as any).courseTitle || discipline;
+  const lessonStats: any = { widgetBlockAttempts: [] };
+  const isTerminalEvaluation = Boolean((item as any).isTerminalEvaluation);
+  const parsedWidgets: any = {};
+  const activeAnchors: any[] = [];
+  const dynamicCatalogList = '';
+  const constraintKey = getConstraintKeyForLevel(levelInput);
+  const courseContext: any = { discipline, level: levelInput, courseName: correctedCourseName };
+  async function generateAndParseWidgetBlock(prompt: string, schema: any, name: string): Promise<any> {
+    const raw = await callAIEngine(prompt, schema, 0.1, undefined, undefined, false, 'widget_placement');
+    return safeJsonParse(raw.replace(/```json/gi, '').replace(/```/gi, '').trim(), name);
+  }
+  return {
+    levelInput, correctedCourseName, lessonStats, isTerminalEvaluation,
+    parsedWidgets, activeAnchors, dynamicCatalogList, constraintKey,
+    courseContext, generateAndParseWidgetBlock
+  };
+}
+
+export function withProtectedMarkdownCode(text: string, transform: (processed: string) => string): string {
+  if (!text) return text;
+  const codeBlocks: string[] = [];
+  let processed = text.replace(/```[\s\S]*?```/g, (match) => {
+    codeBlocks.push(match);
+    return '__CODE_BLOCK_PLACEHOLDER_' + (codeBlocks.length - 1) + '__';
+  });
+  const inlineCodes: string[] = [];
+  processed = processed.replace(/`[^`\n]+`/g, (match) => {
+    inlineCodes.push(match);
+    return '__INLINE_CODE_PLACEHOLDER_' + (inlineCodes.length - 1) + '__';
+  });
+  processed = transform(processed);
+  processed = processed.replace(/__INLINE_CODE_PLACEHOLDER_(\d+)__/g, (_m, idx) => inlineCodes[parseInt(idx, 10)]);
+  processed = processed.replace(/__CODE_BLOCK_PLACEHOLDER_(\d+)__/g, (_m, idx) => codeBlocks[parseInt(idx, 10)]);
+  return processed;
 }

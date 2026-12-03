@@ -1,3 +1,4 @@
+import { prepareHiDpiCanvasFrame } from './elements/canvasHelpers';
 import React, { useState, useEffect, useRef } from 'react';
 import { RotateCw, ZoomIn, ZoomOut, Zap, Eye, AlertCircle, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
@@ -228,18 +229,7 @@ export const StructureViewer3D = ({
     let animId: number;
 
     const render = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        ctx.scale(dpr, dpr);
-      }
-
-      const canvasWidth = rect.width;
-      const canvasHeight = rect.height;
-
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      const { width: canvasWidth, height: canvasHeight } = prepareHiDpiCanvasFrame(canvas, ctx);
 
       const cosX = Math.cos(angleX);
       const sinX = Math.sin(angleX);

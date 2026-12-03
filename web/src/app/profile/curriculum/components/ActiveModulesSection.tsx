@@ -1,3 +1,5 @@
+import { computeCourseCardMetrics } from './curriculumAuditHelpers';
+import { ModuleCardQuickActions, ModuleCardWrapper } from './ModuleCardShared';
 import { CompletedModulesSection } from './CompletedModulesSection';
 import { motion } from 'framer-motion';
 import { dbService, progressService } from '@/lib/db';
@@ -117,44 +119,7 @@ export const ActiveModulesSection: React.FC<ActiveModulesSectionProps> = ({
                    </h2>
                    <div className="grid md:grid-cols-2 gap-8" role="list">
                      {activeCourses.map((course: any) => {
-                       const courseDetails = courses.find((cd: any) => cd.slug === course.slug || cd.id === course.id);
-                       const isCurr = courseDetails?.isCurriculum || course.isCurriculum;
-                       const upperLang = lang.toUpperCase();
-                       
-                       let ratingCount = courseDetails?.ratingCount || 0;
-                       let averageRating = courseDetails?.averageRating || 0;
-                       let totalHours = courseDetails?.hours || 150;
-
-                       if (isCurr && courseDetails?.childCourses && courseDetails.childCourses.length > 0) {
-                         let sumHours = 0;
-                         let sumWeightedRating = 0;
-                         let sumRatingCount = 0;
-                         courseDetails.childCourses.forEach((cId: number) => {
-                           const child = courses.find((c: any) => c.id === cId);
-                           if (child) {
-                             const childHours = child.hours || 150;
-                             const childRating = child.averageRating || 3.4;
-                             sumHours += childHours;
-                             sumWeightedRating += childRating * childHours;
-                             sumRatingCount += child.ratingCount || 12;
-                           }
-                         });
-                         totalHours = sumHours > 0 ? sumHours : totalHours;
-                         averageRating = sumHours > 0 ? sumWeightedRating / sumHours : averageRating;
-                         ratingCount = sumRatingCount > 0 ? sumRatingCount : ratingCount;
-                       }
-                       
-                       // Check if this course is a child of any enrolled curriculum and if it is multilingual
-                       const enrolledCurricula = activeCoursesAll.filter((c: any) => {
-                         const cd = courses.find((x: any) => x.id === c.id);
-                         return cd?.isCurriculum || c.isCurriculum;
-                       }).map((c: any) => courses.find((x: any) => x.id === c.id)).filter(Boolean);
-
-                       const parentCurriculum = enrolledCurricula.find((curr: any) => curr?.childCourses?.includes(course.id));
-                       const isMultilingualParent = parentCurriculum && parentCurriculum.languages && parentCurriculum.languages.length > 1;
-                       const isMandatoryChild = parentCurriculum && 
-                         (!parentCurriculum.optionalCourses || !parentCurriculum.optionalCourses.includes(course.id));
-                       const courseLang = courseDetails?.languages?.[0] || 'en';
+                       const { courseDetails, isCurr, ratingCount, averageRating, totalHours, parentCurriculum, isMultilingualParent, isMandatoryChild, courseLang } = computeCourseCardMetrics(course, courses, activeCoursesAll);
 
                        const cardContent = (
                           <div 
@@ -220,37 +185,15 @@ export const ActiveModulesSection: React.FC<ActiveModulesSectionProps> = ({
                                       {formatCourseLevel(course.level, lang)}
                                     </span>
 
-                                    {/* 5. Syllabus Link Button */}
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setSelectedEnrollCourse(courseDetails || course);
-                                      }}
-                                      title={t.course_sheet}
-                                      className="px-3 py-1.5 bg-slate-950/40 border border-slate-800 hover:border-slate-700 text-blue-400 hover:text-blue-300 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider"
-                                    >
-                                      <Icons.BookOpen className="w-3.5 h-3.5" />
-                                      {t.course_sheet}
-                                    </button>
-
-                                    {/* 6. Bookmark Toggle Button */}
-                                    <button
-                                      type="button"
-                                      onClick={(e) => toggleBookmark(course.id, e)}
-                                      aria-pressed={bookmarks.includes(course.id)}
-                                      title={bookmarks.includes(course.id) 
-                                        ? (REMOVE_BOOKMARK_LABEL[upperLang] || REMOVE_BOOKMARK_LABEL.EN) 
-                                        : (SAVE_COURSE_LABEL[upperLang] || SAVE_COURSE_LABEL.EN)}
-                                      className={`p-2 border rounded-xl transition-all cursor-pointer flex items-center justify-center ${
-                                        bookmarks.includes(course.id) 
-                                          ? 'text-blue-400 bg-blue-400/10 border-blue-500/20' 
-                                          : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
-                                      }`}
-                                    >
-                                      <Bookmark className={`w-4 h-4 ${bookmarks.includes(course.id) ? 'fill-current' : ''}`} />
-                                    </button>
+                                    <ModuleCardQuickActions
+  course={course}
+  courseDetails={courseDetails}
+  courseSheetLabel={t.course_sheet}
+  isBookmarked={bookmarks.includes(course.id)}
+  bookmarkTitle={bookmarks.includes(course.id) ? (REMOVE_BOOKMARK_LABEL[upperLang] || REMOVE_BOOKMARK_LABEL.EN) : (SAVE_COURSE_LABEL[upperLang] || SAVE_COURSE_LABEL.EN)}
+  onOpenCourseSheet={setSelectedEnrollCourse}
+  onToggleBookmark={toggleBookmark}
+/>
 
                                     {/* 7. Trash / Abandon Icon Button */}
                                     {isMandatoryChild ? (
@@ -312,26 +255,17 @@ export const ActiveModulesSection: React.FC<ActiveModulesSectionProps> = ({
                           </div>
                        );
 
-                       if (isCurr) {
-                         return (
-                           <div key={course.id} onClick={() => setSelectedCurriculumForDrillDown(courseDetails || course)} className="group cursor-pointer">
-                             {cardContent}
-                           </div>
-                         );
-                       }
-
                        return (
-                          <div 
-                            key={course.id} 
-                            onClick={async () => { 
-                              handleCourseClick(courseDetails || course); 
-                              await navigateToCourseDirectSafe(courseDetails || course); 
-                            }} 
-                            className="group cursor-pointer" 
-                          >
-                            {cardContent}
-                          </div>
-                       );
+  <ModuleCardWrapper
+    key={course.id}
+    isCurriculum={isCurr}
+    targetCourse={courseDetails || course}
+    onSelectCurriculum={setSelectedCurriculumForDrillDown}
+    onOpenCourse={async (target) => { handleCourseClick(target); await navigateToCourseDirectSafe(target); }}
+  >
+    {cardContent}
+  </ModuleCardWrapper>
+);
                      })}
                    </div>
                 </section>

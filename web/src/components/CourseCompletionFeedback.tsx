@@ -60,7 +60,7 @@ export const CourseCompletionFeedback = ({ courseId, courseTitle, lang }: Course
           uId = profile.id;
           setUserId(profile.id);
         }
-      } catch (e) {}
+      } catch (e) { console.debug('[components/CourseCompletionFeedback.tsx] Non-fatal error:', e); }
     }
 
     const refreshStatus = () => {
@@ -98,7 +98,7 @@ export const CourseCompletionFeedback = ({ courseId, courseTitle, lang }: Course
           setUserComment(parsed.comment || '');
           setRating(parsed.rating);
           setComment(parsed.comment || '');
-        } catch (e) {}
+        } catch (e) { console.debug('[components/CourseCompletionFeedback.tsx] Non-fatal error:', e); }
       }
 
       // 2. Fetch existing course feedback from remote DB to synchronize
@@ -163,13 +163,7 @@ export const CourseCompletionFeedback = ({ courseId, courseTitle, lang }: Course
                 if (nextChildCourse) {
                   const prog = progressMap[nextChildCourse.slug] ?? progressMap[nextChildId] ?? 0;
                   if (prog < 100) {
-                    dbService.getFirstLessonSlug(nextChildCourse.slug, lang).then(({ data: slug }) => {
-                      const lessonSlug = slug || 'introduction';
-                      setNextCoursePath(getCoursePath(nextChildCourse.level, nextChildCourse.subject, nextChildCourse.slug, lessonSlug, lang));
-                    }).catch(() => {
-                      setNextCoursePath(getCoursePath(nextChildCourse.level, nextChildCourse.subject, nextChildCourse.slug, 'introduction', lang));
-                    });
-                    setNextCourseTitle(dbService.getLocalizedCourseTitle(nextChildCourse, lang));
+                    applyNextChildCourse(nextChildCourse, lang, setNextCoursePath, setNextCourseTitle);
                     return;
                   }
                 }
@@ -182,13 +176,7 @@ export const CourseCompletionFeedback = ({ courseId, courseTitle, lang }: Course
           const nextChildId = childIds[currentIndex + 1];
           const nextChildCourse = courses.find((c: any) => c.id === nextChildId);
           if (nextChildCourse) {
-            dbService.getFirstLessonSlug(nextChildCourse.slug, lang).then(({ data: slug }) => {
-              const lessonSlug = slug || 'introduction';
-              setNextCoursePath(getCoursePath(nextChildCourse.level, nextChildCourse.subject, nextChildCourse.slug, lessonSlug, lang));
-            }).catch(() => {
-              setNextCoursePath(getCoursePath(nextChildCourse.level, nextChildCourse.subject, nextChildCourse.slug, 'introduction', lang));
-            });
-            setNextCourseTitle(dbService.getLocalizedCourseTitle(nextChildCourse, lang));
+            applyNextChildCourse(nextChildCourse, lang, setNextCoursePath, setNextCourseTitle);
             return;
           }
         }
@@ -227,7 +215,7 @@ export const CourseCompletionFeedback = ({ courseId, courseTitle, lang }: Course
       try {
         const profile = JSON.parse(savedProfile);
         if (profile.id) userId = profile.id;
-      } catch (err) {}
+      } catch (err) { console.debug('[components/CourseCompletionFeedback.tsx] Non-fatal error:', err); }
     }
 
     localStorage.setItem(`op_feedback_${userId}_${courseId}`, JSON.stringify({
@@ -535,3 +523,17 @@ export const CourseCompletionFeedback = ({ courseId, courseTitle, lang }: Course
     </div>
   );
 };
+
+function applyNextChildCourse(
+  nextChildCourse: any,
+  lang: string,
+  setNextCoursePath: (p: string) => void,
+  setNextCourseTitle: (t: string) => void
+) {
+  dbService.getFirstLessonSlug(nextChildCourse.slug, lang).then(({ data: slug }) => {
+    setNextCoursePath(getCoursePath(nextChildCourse.level, nextChildCourse.subject, nextChildCourse.slug, slug || 'introduction', lang));
+  }).catch(() => {
+    setNextCoursePath(getCoursePath(nextChildCourse.level, nextChildCourse.subject, nextChildCourse.slug, 'introduction', lang));
+  });
+  setNextCourseTitle(dbService.getLocalizedCourseTitle(nextChildCourse, lang));
+}

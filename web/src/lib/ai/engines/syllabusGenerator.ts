@@ -1,3 +1,4 @@
+import { normalizeAcademicLevel } from './coreUtils';
 import { syllabusAuditSchema, syllabusSchema } from './aiSchemas';
 import { apiKey } from './revisionCriticStep';
 import { TASK_MODELS, isVertexConfigured, compressPromptText, callVertexAI } from '@/lib/vertex-client';
@@ -40,20 +41,7 @@ export async function runSyllabusGeneration(
   const correctedCourseName = await correctCourseTitle(courseName, targetLang, true);
   await log(`[TITLE CORRECTION] Corrected course title from "${courseName}" to "${correctedCourseName}"`);
 
-  const normalizeLevel = (lvl: string): string => {
-    if (!lvl) return 'beginner';
-    const clean = lvl.trim().toLowerCase();
-    if (clean === 'l1') return 'L1';
-    if (clean === 'l2') return 'L2';
-    if (clean === 'l3') return 'L3';
-    if (clean === 'm1') return 'M1';
-    if (clean === 'm2') return 'M2';
-    const standards = ['foundation_1', 'foundation_2', 'secondary_1', 'secondary_2', 'preuni_1', 'preuni_2', 'preuni_3', 'beginner', 'intermediate', 'advanced', 'expert'];
-    const found = standards.find(s => s === clean);
-    if (found) return found;
-    return clean;
-  };
-  const level = normalizeLevel(levelInput);
+  const level = normalizeAcademicLevel(levelInput);
 
   await initializeConstraints();
   await log(`[CONSTRAINTS] Loaded academic level constraints from database.`);

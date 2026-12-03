@@ -137,7 +137,7 @@ INSTRUCTIONS:
 
   // [FIX H3] Run preprocessMdx on healed output to catch any new formatting issues
   // introduced by the LLM during healing (e.g. bare <br> tags, mismatched quotes).
-  try { repairedMdx = preprocessMdx(repairedMdx, targetLang); } catch (_) {}
+  try { repairedMdx = preprocessMdx(repairedMdx, targetLang); } catch (_) { console.debug('[lib/ai/engines/mdxHealer.ts] Non-fatal error:', _); }
   return repairedMdx;
 }
 

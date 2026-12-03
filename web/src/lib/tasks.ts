@@ -1,3 +1,4 @@
+import { normalizeAcademicLevel } from './ai/engines/coreUtils';
 import { supabaseAdmin as supabase } from './supabase';
 import { dbService } from './db';
 import { generateCourseContent, translateCourseContent, safeResponseJson, correctCourseTitle } from './ai';
@@ -35,7 +36,7 @@ export async function cleanupStuckTasks() {
         if (extra.last_attempt_at) {
           lastActiveTime = new Date(extra.last_attempt_at);
         }
-      } catch (e) {}
+      } catch (e) { console.debug('[lib/tasks.ts] Non-fatal error:', e); }
 
       // Also check last log line timestamp if present
       if (task.logs && task.logs.length > 0) {
@@ -55,7 +56,7 @@ export async function cleanupStuckTasks() {
         let extra: any = {};
         try {
           extra = JSON.parse(task.description || '{}');
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/tasks.ts] Non-fatal error:', e); }
 
         extra.last_error = "Task container timed out or process disconnected (inactive > 90 min).";
 
@@ -119,20 +120,7 @@ export async function executeTask(nextTask: any, logs: string[]): Promise<{ succ
 
   const targetLang = (extra.targetLang || nextTask.targetLang || 'en').toLowerCase();
   const rawLevel = extra.level || nextTask.level || 'beginner';
-  const normalizeLevel = (lvl: string): string => {
-    if (!lvl) return 'beginner';
-    const clean = lvl.trim().toLowerCase();
-    if (clean === 'l1') return 'L1';
-    if (clean === 'l2') return 'L2';
-    if (clean === 'l3') return 'L3';
-    if (clean === 'm1') return 'M1';
-    if (clean === 'm2') return 'M2';
-    const standards = ['foundation_1', 'foundation_2', 'secondary_1', 'secondary_2', 'preuni_1', 'preuni_2', 'preuni_3', 'beginner', 'intermediate', 'advanced', 'expert'];
-    const found = standards.find(s => s === clean);
-    if (found) return found;
-    return clean;
-  };
-  const level = normalizeLevel(rawLevel);
+  const level = normalizeAcademicLevel(rawLevel);
   const subject = extra.subject || 'General';
 
   const taskPromise = (async () => {

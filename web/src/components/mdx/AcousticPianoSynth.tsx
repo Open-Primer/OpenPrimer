@@ -37,12 +37,10 @@ const PIANO_KEYS_DB: PianoKey[] = [
 
 export const AcousticPianoSynth = () => {
   const { language } = useLanguage();
-  const t = (key: string) => {
-    const dict = (STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN) as any;
-    return dict[key] || key;
+  const t = (key: string, fallback?: string) => {
+    const dict = (STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN) as Record<string, string>;
+    return dict[key] || fallback || key;
   };
-
-  const isFR = language.toUpperCase() === 'FR';
 
   const [waveType, setWaveType] = useState<OscillatorType>('sine');
   const [activeNote, setActiveNote] = useState<string | null>(null);
@@ -319,7 +317,7 @@ export const AcousticPianoSynth = () => {
                 visualMode === 'spectrogram' ? 'bg-indigo-600 text-white' : 'text-slate-400'
               }`}
             >
-              {isFR ? 'Spectrographe FFT' : 'FFT Spectrograph'}
+              {t('piano_fft_spectrograph', 'FFT Spectrograph')}
             </button>
           </div>
 
@@ -412,8 +410,8 @@ export const AcousticPianoSynth = () => {
               <Radio className="w-3.5 h-3.5 animate-pulse" />
               <span>
                 {visualMode === 'oscilloscope' 
-                  ? (isFR ? 'Oscilloscope (Amplitude Temporelle)' : 'Oscilloscope (Time-Domain)') 
-                  : (isFR ? 'Spectrogramme FFT Cascade (Fréquence over Time)' : 'Waterfall FFT Spectrogram (Frequency over Time)')}
+                  ? t('piano_oscilloscope_time', 'Oscilloscope (Time-Domain)')
+                  : t('piano_waterfall_spectrogram', 'Waterfall FFT Spectrogram (Frequency over Time)')}
               </span>
             </h4>
             <div className="w-full h-36 rounded-2xl overflow-hidden border border-slate-900">
@@ -489,7 +487,7 @@ export const AcousticPianoSynth = () => {
             {/* Attack Slider */}
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] font-bold text-slate-400">
-                <span>{isFR ? 'Attaque (A)' : 'Attack (A)'}</span>
+                <span>{t('piano_attack', 'Attack (A)')}</span>
                 <span className="font-mono text-indigo-300">{attack.toFixed(2)}s</span>
               </div>
               <input type="range" min="0.01" max="1.0" step="0.05" value={attack} onChange={(e) => setAttack(parseFloat(e.target.value))} className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500" />
@@ -498,7 +496,7 @@ export const AcousticPianoSynth = () => {
             {/* Release Slider */}
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] font-bold text-slate-400">
-                <span>{isFR ? 'Relâchement (R)' : 'Release (R)'}</span>
+                <span>{t('piano_release', 'Release (R)')}</span>
                 <span className="font-mono text-indigo-300">{release.toFixed(2)}s</span>
               </div>
               <input type="range" min="0.1" max="2.0" step="0.05" value={release} onChange={(e) => setRelease(parseFloat(e.target.value))} className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500" />

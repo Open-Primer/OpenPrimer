@@ -1,6 +1,5 @@
 import { TransientNetworkError, StructuralJsonError } from '@/lib/errors';
 import { fetchWithTimeout } from './storageHelpers';
-import { callVertexAI, compressPromptText } from '@/lib/vertex-client';
 import { isFactualMedia } from './factualMediaValidator';
 
 export function compileFinalLabel(sourceLabel: string, sourceUrl?: string | null): string {
@@ -12,105 +11,12 @@ export function compileFinalLabel(sourceLabel: string, sourceUrl?: string | null
   return sourceLabel;
 }
 
-export async function validateImageSoftWithGemini(imageUrl: string, entityName: string): Promise<boolean> {
-  try {
-    const resImg = await fetchWithTimeout(imageUrl, {}, 8000);
-    if (!resImg.ok) return false;
-    const contentType = resImg.headers.get('content-type') || 'image/jpeg';
-    const arrayBuffer = await resImg.arrayBuffer();
-    const base64Data = Buffer.from(arrayBuffer).toString('base64');
-
-    const promptText = `L'image fournie en pièce jointe représente-t-elle de manière authentique, digne et de haute qualité l'entité historique ou scientifique suivante : "${entityName}" (par exemple : un portrait de ce personnage, un monument historique le concernant, une œuvre d'art originale le représentant, un manuscrit historique de sa main, ou une photo de l'objet) ?
-Réponds uniquement par OUI ou NON.`;
-
-    const res = await callVertexAI({
-      task: 'course_generation',
-      contents: [{
-        role: 'user',
-        parts: [
-          {
-            inlineData: {
-              mimeType: contentType.split(';')[0],
-              data: base64Data
-            }
-          },
-          {
-            text: compressPromptText(promptText)
-          }
-        ]
-      }],
-      generationConfig: {
-        maxOutputTokens: 2048,
-        temperature: 0.1
-      }
-    });
-
-    if (res && res.ok) {
-      const json = await res.json();
-      const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()?.toUpperCase() || '';
-      console.log(`[MEDIA-RESOLVER] Soft validation answer for "${entityName}": "${answer}"`);
-      return answer.includes('OUI');
-    }
-  } catch (err) {
-    console.warn('[MEDIA-RESOLVER] Error in soft validation with Gemini:', err);
-  }
-  return false;
-}
-
-export async function generateQueryRelaxationsWithGemini(specificQuery: string, lang: string = 'en'): Promise<string[]> {
-  try {
-    const promptText = `Tu es un assistant de recherche documentaire d'élite.
-Considère la description de média spécifique suivante : "${specificQuery}".
-Génère une liste ordonnée de 3 requêtes de recherche de spécificité décroissante (du plus précis au plus général) pour trouver cette entité ou son contexte sur Wikipédia, Wikidata ou des banques d'images.
-Règles :
-1. La première requête doit être l'entité canonique ultra-spécifique (ex: "Philosophiae Naturalis Principia Mathematica").
-2. La deuxième requête doit être une version légèrement simplifiée ou l'œuvre liée (ex: "Principia Mathematica").
-3. La troisième requête doit être le personnage historique ou le concept majeur associé (ex: "Isaac Newton").
-4. Réponds UNIQUEMENT avec ces 3 requêtes sous forme de lignes distinctes, sans numérotation, sans guillemets, sans puces et sans autre texte explicatif.`;
-
-    const res = await callVertexAI({
-      task: 'course_generation',
-      contents: [{ role: 'user', parts: [{ text: compressPromptText(promptText) }] }],
-      generationConfig: {
-        maxOutputTokens: 2048,
-        temperature: 0.1
-      }
-    });
-
-    if (res && res.ok) {
-      const resJson = await res.json();
-      const text = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) {
-        const lines = text.split('\n')
-          .map((l: string) => l.trim().replace(/["']/g, ''))
-          .filter((l: string) => l.length > 0);
-        if (lines.length > 0) {
-          console.log(`[MEDIA-RESOLVER] Generated query relaxations for "${specificQuery}":`, lines);
-          return lines;
-        }
-      }
-    }
-  } catch (err) {
-    console.warn(`[MEDIA-RESOLVER] generateQueryRelaxationsWithGemini failed for "${specificQuery}":`, err);
-  }
-  return [specificQuery];
-}
+export { validateImageSoftWithGemini, generateQueryRelaxationsWithGemini } from './geminiImageValidator';
 
 // TransientNetworkError & StructuralJsonError imported from ./errors
 
-export async function safeResponseJson(res: Response, contextName: string = 'unknown'): Promise<any> {
-  const contentType = res.headers.get('Content-Type') || '';
-  if (!contentType.includes('application/json')) {
-    const text = await res.text();
-    throw new TransientNetworkError(`[HTTP NON-JSON RESPONSE] Expected JSON response, but received Content-Type "${contentType}" with status ${res.status}. Context: "${contextName}". Body: "${text.slice(0, 300)}"`);
-  }
-  try {
-    return await res.json();
-  } catch (e: any) {
-    const text = await res.clone().text().catch(() => '');
-    throw new StructuralJsonError(`[JSON PARSE ERROR] Failed to parse JSON response. Context: "${contextName}". Error: ${e.message}. Snippet: "${text.slice(0, 200)}"`);
-  }
-}
+import { safeResponseJson } from '@/lib/ai/engines/coreUtils';
+export { safeResponseJson };
 
 export function getSafeExtension(contentType: string, defaultExt: string = 'jpg'): string {
   if (!contentType) return defaultExt;
@@ -404,3 +310,16 @@ export function rebuildCustomFigure(attrs: Record<string, string>, tagName: stri
  */
 
 
+
+export function stripMarkdownImageWithCaption(mdx: string, fullMatch: string): string {
+  const imgIndex = mdx.indexOf(fullMatch);
+  if (imgIndex === -1) return mdx.replaceAll(fullMatch, '');
+  const afterImgText = mdx.slice(imgIndex + fullMatch.length, imgIndex + fullMatch.length + 300);
+  const captionRegex = /^\s*[\r\n]+\s*\*\s*Figure\s*(?:\d*|[\w\-]+)?\s*[:\-\u2013\u2014]?[\s\S]*?\*/i;
+  const captionMatch = afterImgText.match(captionRegex);
+  if (captionMatch) {
+    const fullMatchWithCaption = mdx.slice(imgIndex, imgIndex + fullMatch.length + captionMatch[0].length);
+    return mdx.replace(fullMatchWithCaption, '');
+  }
+  return mdx.replace(fullMatch, '');
+}

@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
+import { InteractiveExerciseHeader } from './evaluation/InteractiveExerciseHeader';
+import { InteractiveExerciseFooter } from './evaluation/InteractiveExerciseFooter';
 import { Check, X, RefreshCw, Sparkles, ArrowDown, AlertCircle, CheckCircle2, HelpCircle } from 'lucide-react';
 
 interface ReorderEvaluationStrings {
@@ -205,46 +207,16 @@ export const ReorderEvaluation: React.FC<ReorderEvaluationProps> = ({
       <div className="absolute top-0 left-0 w-80 h-80 bg-violet-500/10 dark:bg-violet-500/5 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 right-0 w-80 h-80 bg-fuchsia-500/10 dark:bg-fuchsia-500/5 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 relative z-10 border-b border-slate-900/10 dark:border-slate-800/40 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
-              <Sparkles className="w-4 h-4 animate-pulse" />
-            </span>
-            <h3 className="text-lg md:text-xl font-bold text-slate-800 dark:text-slate-100 font-sans tracking-tight">
-              {title || t.title}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium tracking-wide uppercase">
-            {t.subtitle}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-full bg-slate-200/50 dark:bg-slate-800/50 border border-slate-900/5 dark:border-slate-700/50 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <span>{t.score}:</span>
-            <span className="text-violet-600 dark:text-violet-400 font-extrabold text-sm">
-              {isChecked
-                ? `${slots.filter((s, idx) => s && s.correctIndex === idx).length} / ${parsedItems.length}`
-                : `${filledSlotsCount} / ${parsedItems.length}`}
-            </span>
-          </div>
-
-          <button
-            onClick={initializeGame}
-            className="p-1.5 rounded-xl border border-slate-950/10 dark:border-slate-700/60 bg-white/40 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all duration-200 hover:rotate-180"
-            title={t.retry}
-          >
-            <RefreshCw className="w-4.5 h-4.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Instructions */}
-      <p className="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed relative z-10 font-medium">
-        {t.instructions}
-      </p>
+      <InteractiveExerciseHeader
+        title={title || t.title}
+        subtitle={t.subtitle}
+        scoreLabel={t.score}
+        scoreValue={isChecked ? `${slots.filter((s, idx) => s && s.correctIndex === idx).length} / ${parsedItems.length}` : `${filledSlotsCount} / ${parsedItems.length}`}
+        retryTitle={t.retry}
+        instructions={t.instructions}
+        onReset={initializeGame}
+        accentClass="text-violet-600 dark:text-violet-400"
+      />
 
       {/* Slots Sequence Section */}
       <div className="relative z-10 mb-8">
@@ -368,93 +340,27 @@ export const ReorderEvaluation: React.FC<ReorderEvaluationProps> = ({
         </div>
       </div>
 
-      {/* Footer and Control Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 relative z-10 border-t border-slate-900/10 dark:border-slate-800/40 pt-4">
-        
-        {/* Status Help */}
-        <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-          {isChecked ? (
-            isCorrect ? (
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" /> {t.successTitle}
-              </span>
-            ) : (
-              <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1.5">
-                <AlertCircle className="w-4 h-4" /> {t.errorTitle}
-              </span>
-            )
-          ) : isAllFilled ? (
-            <span className="text-violet-600 dark:text-violet-400 font-semibold flex items-center gap-1.5 animate-pulse">
-              <Sparkles className="w-4 h-4" /> {t.completed}
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              <HelpCircle className="w-4.5 h-4.5 text-slate-400" />
-              {parsedItems.length - filledSlotsCount} {t.emptyPlaceholder.toLowerCase().includes('click') ? 'empty steps' : 'étapes restantes'}
-            </span>
-          )}
-        </div>
-
-        {/* Verification Action Button */}
-        {!isChecked ? (
-          <button
-            onClick={handleVerify}
-            disabled={filledSlotsCount === 0}
-            className={`
-              px-6 py-3 rounded-xl font-bold text-sm shadow-md transition-all duration-300 flex items-center justify-center gap-2
-              ${filledSlotsCount > 0
-                ? 'bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white hover:shadow-lg hover:shadow-violet-500/20 active:scale-95 cursor-pointer'
-                : 'bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed'
-              }
-            `}
-          >
-            <Check className="w-4 h-4 stroke-[3]" />
-            {t.check}
-          </button>
-        ) : (
-          <button
-            onClick={initializeGame}
-            className="px-6 py-3 rounded-xl font-bold text-sm bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-900/5 dark:border-slate-700/50 shadow-sm hover:bg-slate-300 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-all duration-200 active:scale-95 flex items-center justify-center gap-2"
-          >
-            <RefreshCw className="w-4 h-4" />
-            {t.retry}
-          </button>
-        )}
-      </div>
-
-      {/* Tutor Explanation Section */}
-      <AnimatePresence>
-        {isChecked && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden mt-4"
-          >
-            {isCorrect ? (
-              <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl space-y-1">
-                <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{t.tutor_explanation}</span>
-                </div>
-                <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed italic font-medium">
-                  {explanation || t.successDesc}
-                </p>
-              </div>
-            ) : (
-              <div className="p-4 bg-violet-500/10 border border-violet-500/20 rounded-2xl space-y-1">
-                <div className="flex items-center gap-1.5 text-violet-600 dark:text-violet-400 text-[10px] font-black uppercase tracking-widest">
-                  <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-                  <span>{t.tutor_explanation}</span>
-                </div>
-                <p className="text-slate-700 dark:text-slate-300 text-xs leading-relaxed italic font-medium">
-                  {explanation || t.errorDesc}
-                </p>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <InteractiveExerciseFooter
+        isChecked={isChecked}
+        isCorrect={isCorrect}
+        isAllComplete={isAllFilled}
+        canVerify={filledSlotsCount > 0}
+        remainingCount={parsedItems.length - filledSlotsCount}
+        successTitle={t.successTitle}
+        errorTitle={t.errorTitle}
+        allCompleteLabel={t.completed}
+        remainingLabel={t.emptyPlaceholder.toLowerCase().includes('click') ? 'empty steps' : 'étapes restantes'}
+        checkLabel={t.check}
+        retryLabel={t.retry}
+        tutorLabel={t.tutor_explanation}
+        explanation={explanation}
+        successDesc={t.successDesc}
+        errorDesc={t.errorDesc}
+        onVerify={handleVerify}
+        onReset={initializeGame}
+        buttonGradientClass="bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white hover:shadow-lg hover:shadow-violet-500/20"
+        readyAccentClass="text-violet-600 dark:text-violet-400"
+      />
 
     </div>
   );

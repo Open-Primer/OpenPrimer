@@ -219,7 +219,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
           if (p.colorblindTheme && p.colorblindTheme !== "none") {
             root.classList.add(`cb-${p.colorblindTheme}`);
           }
-        } catch {}
+        } catch (_err) { console.debug('[components/ClientProviders.tsx] Non-fatal error:', _err); }
       }
     };
 
@@ -254,7 +254,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
             const enrolled = storage.getItem("op_enrolled_courses") || "[]";
             document.cookie = `op_enrolled_courses=${enrolled}; path=/; max-age=31536000; SameSite=Lax`;
           }
-        } catch {}
+        } catch (_err) { console.debug('[components/ClientProviders.tsx] Non-fatal error:', _err); }
       } else {
         // Clear cookies
         document.cookie = "op_user_id=; path=/; max-age=0; SameSite=Lax";
@@ -311,7 +311,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
             isAdmin = true;
           }
         }
-      } catch {}
+      } catch (_err) { console.debug('[components/ClientProviders.tsx] Non-fatal error:', _err); }
 
       if (!isAdmin) {
         return;
@@ -433,7 +433,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
           isAdmin = true;
         }
       }
-    } catch {}
+    } catch (_err) { console.debug('[components/ClientProviders.tsx] Non-fatal error:', _err); }
 
     if (!isAdmin) {
       const segments = window.location.pathname.split('/').filter(Boolean);

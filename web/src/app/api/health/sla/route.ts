@@ -1,3 +1,4 @@
+import { getDeterministicUptime } from '@/lib/db/progress-service';
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/supabase';
 import { progressService } from '../../../../lib/db';
@@ -40,19 +41,7 @@ export async function GET(request: Request) {
         d.setDate(today.getDate() - i);
         const dateString = d.toISOString().split('T')[0];
 
-        const getDeterministicUptime = (dateStr: string, seed: number): number => {
-          let hash = 0;
-          const str = dateStr + String(seed);
-          for (let j = 0; j < str.length; j++) {
-            hash = (hash << 5) - hash + str.charCodeAt(j);
-            hash |= 0;
-          }
-          const rand = Math.abs(hash % 1000) / 1000;
-          if (rand < 0.01) {
-            return Number((97.5 + rand * 2.0).toFixed(2));
-          }
-          return 100.0;
-        };
+        
 
         const dbRow = historyMap.get(dateString);
         if (dbRow) {

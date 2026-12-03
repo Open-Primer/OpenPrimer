@@ -28,7 +28,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         if (profile && profile.preferredLang) {
           initialLang = profile.preferredLang.toUpperCase() as Language;
         }
-      } catch (e) {}
+      } catch (e) { console.debug('[context/LanguageContext.tsx] Non-fatal error:', e); }
     }
 
     if (!initialLang) {
@@ -149,7 +149,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
           const profile = JSON.parse(profileStr);
           profile.preferredLang = lang.toLowerCase();
           localStorage.setItem('op_user_profile', JSON.stringify(profile));
-        } catch (e) {}
+        } catch (e) { console.debug('[context/LanguageContext.tsx] Non-fatal error:', e); }
       }
       window.dispatchEvent(new CustomEvent('op_language_changed', { detail: lang }));
     }

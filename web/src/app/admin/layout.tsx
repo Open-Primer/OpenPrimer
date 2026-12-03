@@ -1,4 +1,5 @@
 "use client";
+import { useReadingMode, sortLanguagesWithActiveFirst, ThemeModeButtonGroup } from '@/components/navigation/navigationHelpers';
 
 import React from 'react';
 import Link from 'next/link';
@@ -230,21 +231,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { language: lang, setLanguage: setLang } = useLanguage();
   const t = ADMIN_STRINGS[lang as keyof typeof ADMIN_STRINGS] || ADMIN_STRINGS.EN;
 
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedMode = localStorage.getItem('op_reading_mode') || 'dark';
-      setReadingMode(savedMode);
-    }
-
-    const handleGlobalModeChange = (e: Event) => {
-      const customEvent = e as CustomEvent;
-      setReadingMode(customEvent.detail);
-    };
-    window.addEventListener('op_reading_mode_changed', handleGlobalModeChange);
-    return () => {
-      window.removeEventListener('op_reading_mode_changed', handleGlobalModeChange);
-    };
-  }, []);
+  
 
   const handleThemeSelect = (modeKey: string) => {
     setReadingMode(modeKey);
@@ -256,7 +243,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         const profile = JSON.parse(profileStr);
         profile.preferredTheme = modeKey;
         localStorage.setItem('op_user_profile', JSON.stringify(profile));
-      } catch (e) {}
+      } catch (e) { console.debug('[app/admin/layout.tsx] Non-fatal error:', e); }
     }
     
     window.dispatchEvent(new CustomEvent('op_reading_mode_changed', { detail: modeKey }));
@@ -306,7 +293,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               return;
             }
           }
-        } catch {}
+        } catch (_err) { console.debug('[app/admin/layout.tsx] Non-fatal error:', _err); }
       }
       setIsAuthorized(false);
       router.push('/catalog');
@@ -349,21 +336,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   ];
 
   // Sort languages alphabetically (by label) and put the currently active language at the top of the list
-  const sortedLanguages = [...languages].sort((a, b) => {
-    const aIsSelected = a.code.toUpperCase() === lang.toUpperCase();
-    const bIsSelected = b.code.toUpperCase() === lang.toUpperCase();
-    
-    if (aIsSelected) return -1;
-    if (bIsSelected) return 1;
-    
-    return a.label.localeCompare(b.label, lang.toLowerCase());
-  });
+  const sortedLanguages = sortLanguagesWithActiveFirst(languages, lang);
 
   const handleLogout = async () => {
     try {
       const { supabase } = await import('@/lib/supabase');
       await supabase.auth.signOut();
-    } catch {}
+    } catch (_err) { console.debug('[app/admin/layout.tsx] Non-fatal error:', _err); }
     // Purge all local session data
     localStorage.removeItem('op_session');
     localStorage.removeItem('op_user_profile');
@@ -452,24 +431,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
 
               {/* Theme Selector */}
-              <div className="flex items-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-2xl">
-                {['Default', 'Paper', 'Focus'].map(mode => {
-                  const modeKey = mode === 'Default' ? 'dark' : mode.toLowerCase();
-                  const active = readingMode === modeKey;
-                  const modeLabel = mode === 'Default' ? (t as any).theme_default || 'Default'
-                    : mode === 'Paper' ? (t as any).theme_paper || 'Paper'
-                    : (t as any).theme_focus || 'Focus';
-                  return (
-                    <button 
-                      key={mode}
-                      onClick={() => handleThemeSelect(modeKey)}
-                      className={`px-3 py-1.5 rounded-xl text-[8px] font-black uppercase tracking-widest transition-all ${active ? 'bg-blue-600 text-white shadow-md' : 'text-slate-500 hover:text-white hover:bg-slate-800'}`}
-                    >
-                      {modeLabel}
-                    </button>
-                  );
-                })}
-              </div>
+              <ThemeModeButtonGroup
+                readingMode={readingMode}
+                onSelect={handleThemeSelect}
+                labels={{
+                  default: (t as any).theme_default || 'Default',
+                  paper: (t as any).theme_paper || 'Paper',
+                  focus: (t as any).theme_focus || 'Focus',
+                }}
+              />
 
               <div className="w-px h-6 bg-slate-900" />
 

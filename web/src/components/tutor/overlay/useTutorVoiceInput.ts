@@ -43,13 +43,13 @@ export function useTutorVoiceInput(
         if (audioContextRef.current.state !== 'closed') {
           try {
             audioContextRef.current.close();
-          } catch (e) {}
+          } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
         }
       }
       if (micStreamRef.current) {
         try {
           micStreamRef.current.getTracks().forEach(track => track.stop());
-        } catch (e) {}
+        } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
       }
     };
   }, []);
@@ -103,14 +103,14 @@ export function useTutorVoiceInput(
         if (audioContextRef.current.state !== 'closed') {
           try {
             audioContextRef.current.close();
-          } catch (e) {}
+          } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
         }
         audioContextRef.current = null;
       }
       if (micStreamRef.current) {
         try {
           micStreamRef.current.getTracks().forEach(track => track.stop());
-        } catch (e) {}
+        } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
         micStreamRef.current = null;
       }
       setMicIntensity(0);
@@ -174,7 +174,7 @@ export function useTutorVoiceInput(
           silenceTimerRef.current = setTimeout(() => {
             try {
               rec.stop();
-            } catch (e) {}
+            } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
           }, 4000);
         };
 
@@ -201,19 +201,19 @@ export function useTutorVoiceInput(
     if (isListening) {
       try {
         recognitionRef.current.stop();
-      } catch (e) {}
+      } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
     } else {
       initialInputTextRef.current = input;
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = setTimeout(() => {
         try {
           if (recognitionRef.current) recognitionRef.current.stop();
-        } catch (e) {}
+        } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
       }, 5000);
       
       try {
         recognitionRef.current.start();
-      } catch (e) {}
+      } catch (e) { console.debug('[components/tutor/overlay/useTutorVoiceInput.ts] Non-fatal error:', e); }
     }
   };
 

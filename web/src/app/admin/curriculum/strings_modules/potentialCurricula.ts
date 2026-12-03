@@ -89,7 +89,7 @@ export const propagateCustomDiscipline = async (name: string) => {
   let customList: string[] = [];
   try {
     customList = JSON.parse(localStorage.getItem('op_custom_disciplines') || '[]');
-  } catch (e) {}
+  } catch (e) { console.debug('[app/admin/curriculum/strings_modules/potentialCurricula.ts] Non-fatal error:', e); }
   
   if (!customList.includes(trimmed)) {
     customList.push(trimmed);
@@ -120,7 +120,7 @@ export const propagateCustomDiscipline = async (name: string) => {
         const existing = JSON.parse(localStorage.getItem(storedKey) || '{}');
         existing[trimmed] = trimmed;
         localStorage.setItem(storedKey, JSON.stringify(existing));
-      } catch (err) {}
+      } catch (err) { console.debug('[app/admin/curriculum/strings_modules/potentialCurricula.ts] Non-fatal error:', err); }
     }
   }
 };

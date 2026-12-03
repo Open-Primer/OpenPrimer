@@ -1,41 +1,12 @@
+import { isCourseVersionNewer, validateAndPrepareReport, detectLangFromPagePath, buildActiveModuleEntry } from '../helpers';
+import { mapSupabaseCourseRow } from '../helpers';
 import { supabase, supabaseAdmin } from '../../supabase';
-import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole
-} from '../types';
-import {
-  getMockCourses,
-  setMockCourses,
-  getAvailableLanguagesList,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
-} from '../state-store';
-import {
-  handleDatabaseError,
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  getCanonicalCourseId,
-  mockDatabaseProviderHash
-} from '../helpers';
+import { Achievement } from '../types';
+import { getMockCourses, setMockCourses, purgePipelineAndRequestsForCourseOrCurriculum } from '../state-store';
+import { handleDatabaseError, getLocalizedCourseTitleInternal, generatePedagogicalSummary } from '../helpers';
 import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
-import { cleanPathSegment } from '../../translations';
+
+
 
 import { performCascadeCourseDeletion } from './supabase-courses-lessons';
 
@@ -50,30 +21,7 @@ export const supabaseEnrollmentReportsMethods = {
           .eq('is_active', true)
           .lt('archiving_level', 2);
         if (dbCoursesData) {
-          const dbCourses = dbCoursesData.map((c: any) => ({
-            id: c.id,
-            title: c.title,
-            slug: c.slug,
-            level: c.level,
-            subject: c.subject,
-            description: c.description,
-            languages: c.languages || [],
-            langs: c.languages || [],
-            ects: c.ects || 0,
-            credits: (c.ects || 6) * 100,
-            popularity: c.popularity || 0,
-            is_active: c.is_active,
-            isActive: c.is_active,
-            archivingLevel: c.archiving_level || 0,
-            archivedLanguages: c.archived_languages || [],
-            ratingCount: c.rating_count || 0,
-            averageRating: Number(c.average_rating) || 0,
-            validationsThreshold: c.validations_threshold || 5,
-            created_at: c.created_at,
-            isCurriculum: c.is_curriculum || false,
-            childCourses: c.child_courses || [],
-            translations: c.translations || {}
-          }));
+          const dbCourses = dbCoursesData.map((c: any) => mapSupabaseCourseRow(c, 0));
           setMockCourses(dbCourses);
           courses = dbCourses;
         }
@@ -150,33 +98,7 @@ export const supabaseEnrollmentReportsMethods = {
         const course = courses.find(c => c.id === id && (!c.archivingLevel || c.archivingLevel < 2));
         if (!course) return null;
         
-        let prog = progressMap[course.slug || ''] ?? progressMap[id] ?? 0;
-        if (course.isCurriculum && course.childCourses && course.childCourses.length > 0) {
-          let totalChildProgress = 0;
-          let childCount = 0;
-          course.childCourses.forEach((childId: number) => {
-            const childCourse = courses.find(c => c.id === childId);
-            if (childCourse) {
-              const childProg = progressMap[childCourse.slug || ''] ?? progressMap[childCourse.id] ?? 0;
-              totalChildProgress += childProg;
-              childCount++;
-            }
-          });
-          prog = childCount > 0 ? Math.round(totalChildProgress / childCount) : 0;
-        }
-
-        return {
-          id: course.id,
-          title: getLocalizedCourseTitleInternal(course, activeLang),
-          subject: course.subject,
-          level: course.level,
-          slug: course.slug,
-          progress: prog,
-          created_at: course.created_at || null,
-          last_revision_date: course.last_revision_date || null,
-          isCurriculum: course.isCurriculum || false,
-          childCourses: course.childCourses || []
-        };
+        return buildActiveModuleEntry(course, courses, progressMap, activeLang);
       }).filter(Boolean) as any[];
 
       const hours = Math.floor(totalMinutes / 60);
@@ -470,27 +392,7 @@ export const supabaseEnrollmentReportsMethods = {
               return clean.split('.').map(Number);
             };
             
-            const isNewer = (sib: any) => {
-              if (getBaseSlug(sib.slug) !== targetBase) return false;
-              
-              // Compare versions
-              const sibParsed = parseVer(sib.version);
-              const targetParsed = parseVer(targetCourse.version);
-              const maxLen = Math.max(sibParsed.length, targetParsed.length);
-              for (let i = 0; i < maxLen; i++) {
-                const sibNum = sibParsed[i] || 0;
-                const targetNum = targetParsed[i] || 0;
-                if (sibNum > targetNum) return true;
-                if (sibNum < targetNum) return false;
-              }
-              
-              // fallback to created_at or ID
-              if (sib.created_at && targetCourse.created_at) {
-                if (new Date(sib.created_at).getTime() > new Date(targetCourse.created_at).getTime()) return true;
-              }
-              if (sib.id > targetCourse.id) return true;
-              return false;
-            };
+            const isNewer = (sib: any) => isCourseVersionNewer(sib, targetCourse, courseId, getBaseSlug, parseVer);
             
             const hasNewerVersion = siblingCourses.some(isNewer);
             if (hasNewerVersion) {

@@ -2,6 +2,7 @@ import * as Icons from 'lucide-react';
 import { Book } from 'lucide-react';
 import { DISMISS_RECOMMENDATION_LABEL } from './curriculumAuditHelpers';
 import React from 'react';
+import { CourseTypeIcon } from '@/components/navigation/navigationHelpers';
 import Link from 'next/link';
 import { Sparkles, Star, Clock, GraduationCap, ChevronRight, Bookmark, X, BookOpen } from 'lucide-react';
 import { formatCourseLevel } from '@/lib/translations';
@@ -127,15 +128,7 @@ export const RecommendedSection: React.FC<RecommendedSectionProps> = ({
                               const countVal = recCourse.ratingCount ?? 0;
                               return (
                                 <div className="flex justify-between items-start mb-6 w-full gap-4">
-                                  {recCourse.isCurriculum ? (
-                                    <div className="w-12 h-12 bg-violet-600/10 rounded-2xl flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform flex-shrink-0" title={t.complete_curriculum || "Complete Curriculum"}>
-                                      <GraduationCap className="w-6 h-6" />
-                                    </div>
-                                  ) : (
-                                    <div className="w-12 h-12 bg-blue-600/10 rounded-2xl flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform flex-shrink-0">
-                                      <Book className="w-6 h-6" />
-                                    </div>
-                                  )}
+                                  <CourseTypeIcon isCurriculum={recCourse.isCurriculum} curriculumTitle={t.complete_curriculum || "Complete Curriculum"} />
                                   <div className="flex flex-col items-end gap-2 flex-1 mr-8">
                                     {/* 1st row: badges */}
                                     <div className="flex gap-2 items-center flex-wrap justify-end">

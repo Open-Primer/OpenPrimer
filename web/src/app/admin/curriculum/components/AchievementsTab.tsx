@@ -109,7 +109,7 @@ export const AchievementsTab: React.FC<AchievementsTabProps> = ({
         if (Array.isArray(earnedIds) && earnedIds.includes(ach.id)) {
           userEarned = true;
         }
-      } catch (e) {}
+      } catch (e) { console.debug('[app/admin/curriculum/components/AchievementsTab.tsx] Non-fatal error:', e); }
     }
 
     const th = (ach.threshold || '').toLowerCase();

@@ -81,22 +81,25 @@ const getWavelengthColor = (wavelength: number): string => {
 
 export const PeriodicTable = () => {
   const { language } = useLanguage();
-  const t = (key: string) => {
-    const dict = (STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN) as any;
-    return dict[key] || key;
+  const t = (key: string, fallback?: string) => {
+    const dict = (STATIC_UI_STRINGS[language.toUpperCase() as keyof typeof STATIC_UI_STRINGS] || STATIC_UI_STRINGS.EN) as Record<string, string>;
+    return dict[key] || fallback || key;
+  };
+
+  const getLocalizedField = (item: Record<string, unknown>, field: string): string => {
+    const langKey = language.toUpperCase();
+    return String(item[`${field}${langKey}`] || item[`${field}EN`] || '');
   };
 
   const getElementName = (el: ElementData) => {
-    return language.toUpperCase() === 'FR' ? el.nameFR : el.nameEN;
+    return getLocalizedField(el as unknown as Record<string, unknown>, 'name');
   };
 
   const getCategoryLabel = (category: string) => {
     const cat = CATEGORY_COLORS[category];
     if (!cat) return category;
-    return language.toUpperCase() === 'FR' ? cat.labelFR : cat.labelEN;
+    return getLocalizedField(cat as unknown as Record<string, unknown>, 'label');
   };
-
-  const isFR = language.toUpperCase() === 'FR';
 
   const [selectedNum, setSelectedNum] = useState<number>(1); // Default: Hydrogen
   const [temperature, setTemperature] = useState<number>(298); // 298 K = 25°C
@@ -442,7 +445,7 @@ export const PeriodicTable = () => {
 
             {/* Presets Row */}
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[8.5px] font-black text-slate-500 uppercase mr-1">{language.toUpperCase() === 'FR' ? "Raies H :" : "H Lines :"}</span>
+              <span className="text-[8.5px] font-black text-slate-500 uppercase mr-1">{t("periodic_h_lines", "H Lines :")}</span>
               <button onClick={() => setTargetWavelength(121.6)} className="px-2 py-1 bg-slate-950 text-[8.5px] border border-slate-800 font-bold text-purple-400 rounded-lg cursor-pointer">
                 Lyman-α (121.6nm)
               </button>
@@ -457,7 +460,7 @@ export const PeriodicTable = () => {
             {/* Slider */}
             <div className="space-y-1 mt-1">
               <div className="flex justify-between text-[10.5px] font-bold text-slate-400">
-                <span>{language.toUpperCase() === 'FR' ? "Longueur d'onde (λ)" : "Wavelength (λ)"}</span>
+                <span>{t("periodic_wavelength", "Wavelength (λ)")}</span>
                 <span className="font-mono text-purple-300">{targetWavelength.toFixed(1)} nm</span>
               </div>
               <input 
@@ -524,7 +527,7 @@ export const PeriodicTable = () => {
             {/* Label axis */}
             <div className="flex justify-between text-[8px] font-mono text-slate-500 uppercase mt-0.5">
               <span>UV (380nm)</span>
-              <span>{language.toUpperCase() === 'FR' ? "VERT (550nm)" : "GREEN (550nm)"}</span>
+              <span>{t("periodic_green_550nm", "GREEN (550nm)")}</span>
               <span>IR (750nm)</span>
             </div>
           </div>

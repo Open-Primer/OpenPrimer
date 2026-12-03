@@ -528,7 +528,7 @@ export function parseItems(attrs: Record<string, string>, body: string): string[
       if (Array.isArray(decoded)) {
         items.push(...decoded);
       }
-    } catch (_) {}
+    } catch (_) { console.debug('[lib/content/healers/block-healers.ts] Non-fatal error:', _); }
   }
   if (attrs.items) {
     try {

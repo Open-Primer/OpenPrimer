@@ -1,72 +1,32 @@
+import { isCourseVersionNewer, validateAndPrepareReport, detectLangFromPagePath, buildActiveModuleEntry } from '../helpers';
 import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
   LanguageInfo,
   Achievement,
   SearchHistoryEntry,
   CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole,
   ReportCluster
 } from '../types';
 import {
   getMockCourses,
   setMockCourses,
-  getUsers,
-  setUsersList,
   getAchievementsList,
   setAchievementsList,
-  getTutorPersonalitiesList,
-  setTutorPersonalitiesList,
-  getTranslationRequestsList,
-  setTranslationRequestsList,
-  getRefusedCoursesList,
-  setRefusedCoursesList,
-  getRefusedTranslationsList,
-  setRefusedTranslationsList,
-  getRefusedRevisionsList,
-  setRefusedRevisionsList,
-  getAgentMetricsList,
-  setAgentMetricsList,
   getCourseFeedbacks,
   setCourseFeedbacks,
-  getCourseCompletionsList,
-  setCourseCompletionsList,
-  getContactFeedbacksList,
-  setContactFeedbacksList,
   getSearchHistoryList,
   setSearchHistoryList,
   getReportClusters,
   setReportClusters,
   getAvailableLanguagesList,
   setAvailableLanguagesList,
-  getTranslationEmailsList,
-  setTranslationEmailsList,
-  getSystemParametersList,
-  setSystemParametersList,
   setLocalStorageItem,
   purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
+  addCourseTombstone
 } from '../state-store';
-import {
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  mockDatabaseProviderHash,
-  getCanonicalCourseId
-} from '../helpers';
-import { progressService } from '../progress-service';
+import { getCanonicalCourseId } from '../helpers';
+
 import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
-import { cleanPathSegment } from '../../translations';
+
 
 import { mockCoursesLessonsMethods } from './mock-courses-lessons';
 
@@ -163,28 +123,7 @@ export const mockModerationAdminMethods = {
           return clean.split('.').map(Number);
         };
         
-        const isNewer = (sib: any) => {
-          if (sib.id === courseId) return false;
-          if (getBaseSlug(sib.slug) !== targetBase) return false;
-          
-          // Compare versions
-          const sibParsed = parseVer(sib.version || sib.version_string);
-          const targetParsed = parseVer(targetCourse.version || targetCourse.version_string);
-          const maxLen = Math.max(sibParsed.length, targetParsed.length);
-          for (let i = 0; i < maxLen; i++) {
-            const sibNum = sibParsed[i] || 0;
-            const targetNum = targetParsed[i] || 0;
-            if (sibNum > targetNum) return true;
-            if (sibNum < targetNum) return false;
-          }
-          
-          // fallback to created_at or ID
-          if (sib.created_at && targetCourse.created_at) {
-            if (new Date(sib.created_at).getTime() > new Date(targetCourse.created_at).getTime()) return true;
-          }
-          if (sib.id > targetCourse.id) return true;
-          return false;
-        };
+        const isNewer = (sib: any) => isCourseVersionNewer(sib, targetCourse, courseId, getBaseSlug, parseVer);
         
         const hasNewerVersion = courses.some(isNewer);
         if (hasNewerVersion) {
@@ -259,16 +198,9 @@ export const mockModerationAdminMethods = {
   },
 
   submitReport: async (course: string, page: string, comment: string, userId?: string) => {
-    if (comment && comment.trim()) {
-      if (isSpam(comment) || detectPromptInjection(comment)) {
-        return { data: null, error: new Error('Flagged as spam or unsafe content') };
-      }
-    }
-    const cleanComment = sanitizeString(comment);
-    const cleanCourse = sanitizeString(course);
-    const cleanPage = sanitizeString(page);
-
-    const issueSummary = cleanComment ? `Page: ${cleanPage}. Comment: ${cleanComment}` : `Page: ${cleanPage}. General report.`;
+    const prep = validateAndPrepareReport(course, page, comment);
+    if (prep.error) return { data: null, error: prep.error };
+    const { cleanComment, cleanCourse, cleanPage, issueSummary } = prep;
     const reports = [...getReportClusters()];
     const existing = reports.find(c =>
       c.course === cleanCourse &&
@@ -310,17 +242,7 @@ export const mockModerationAdminMethods = {
         courseTitle = courseObj.title;
       }
 
-      let targetLang = 'en';
-      const cleanPageLower = cleanPage.toLowerCase();
-      if (cleanPageLower.startsWith('fr/') || cleanPageLower.includes('/fr/')) {
-        targetLang = 'fr';
-      } else if (cleanPageLower.startsWith('es/') || cleanPageLower.includes('/es/')) {
-        targetLang = 'es';
-      } else if (cleanPageLower.startsWith('de/') || cleanPageLower.includes('/de/')) {
-        targetLang = 'de';
-      } else if (cleanPageLower.startsWith('zh/') || cleanPageLower.includes('/zh/')) {
-        targetLang = 'zh';
-      }
+      const targetLang = detectLangFromPagePath(cleanPage);
 
       const pipelineRes = await mockCoursesLessonsMethods.getPipelineQueue();
       const currentQueue = pipelineRes.data || [];
@@ -431,7 +353,7 @@ export const mockModerationAdminMethods = {
       if (stored) {
         try {
           setSearchHistoryList(JSON.parse(stored));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-moderation-admin.ts] Non-fatal error:', e); }
       }
     }
     return { data: getSearchHistoryList(), error: null };

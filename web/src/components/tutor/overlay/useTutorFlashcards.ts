@@ -26,7 +26,7 @@ export function useTutorFlashcards({ pageContext }: UseTutorFlashcardsProps) {
       if (saved) {
         try {
           setCardMastery(JSON.parse(saved));
-        } catch (e) {}
+        } catch (e) { console.debug('[components/tutor/overlay/useTutorFlashcards.ts] Non-fatal error:', e); }
       }
     }
   }, []);

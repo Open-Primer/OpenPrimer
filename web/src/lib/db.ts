@@ -282,7 +282,7 @@ export const dbService: DatabaseService = new Proxy({} as DatabaseService, {
               if (cookieStore.get('op_mock_archiving_levels')?.value || cookieStore.get('op_allow_sandbox')?.value === 'true') {
                 resolvedSandboxAllowed = true;
               }
-            } catch (e) {}
+            } catch (e) { console.debug('[lib/db.ts] Non-fatal error:', e); }
           }
 
           const resolvedUseSupabase = isProduction || (isDatabaseConfigured && !isOffline && !resolvedSandboxAllowed && (!isLocalhost || !dynamicOffline));
@@ -391,7 +391,7 @@ export async function syncLocalStorageToSupabase(userId: string): Promise<{ succ
             window.localStorage.setItem('openprimer_courses', JSON.stringify(validLocalCourses));
             setMockCourses(validLocalCourses);
           }
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db.ts] Non-fatal error:', e); }
       }
 
       // Clean up deleted courses from localStorage 'op_enrolled_courses' cache
@@ -403,7 +403,7 @@ export async function syncLocalStorageToSupabase(userId: string): Promise<{ succ
           if (validEnrolledIds.length !== enrolledIds.length) {
             window.localStorage.setItem('op_enrolled_courses', JSON.stringify(validEnrolledIds));
           }
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db.ts] Non-fatal error:', e); }
       }
     }
 

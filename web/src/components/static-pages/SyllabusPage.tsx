@@ -2,21 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Shield, Target, Users, Mail, Phone, MapPin, Globe, Sparkles, 
-  BookOpen, ChevronRight, Search, Filter, Book, Award, Zap, Languages,
-  ShieldCheck, Clock, Star, CheckCircle2, GraduationCap, X, Bell, Rocket,
-  BrainCircuit, FlaskConical, Scale, Calculator, Atom, Leaf, Bookmark,
-  Play, Plus, FileText
-} from 'lucide-react';
-import { TopNav, UI_STRINGS, Footer, formatCourseLevel, getLocalizedLabel } from '../RefinedUI';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles, ChevronRight, ShieldCheck, Clock, GraduationCap } from 'lucide-react';
+import { TopNav, UI_STRINGS, Footer } from '../RefinedUI';
+
 import { useLanguage } from '@/context/LanguageContext';
-import { dbService, progressService, isDatabaseConfigured, syncLocalStorageToSupabase } from '@/lib/db';
-import { CourseKiosk } from '../CourseKiosk';
-import { EnrollmentModal } from '../modals/EnrollmentModal';
-import { getLocalizedDiscipline, translateDisciplineQuery, cleanPathSegment } from '@/lib/translations';
-import { validateEmail, detectPromptInjection, isSpam } from '@/lib/security';
+
+
+
+
+
 
 export const SyllabusPage = ({ title = "Classical Mechanics L1" }) => {
   const { language: lang } = useLanguage();

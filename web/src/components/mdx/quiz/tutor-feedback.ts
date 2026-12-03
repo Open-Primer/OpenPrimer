@@ -76,7 +76,7 @@ export async function fetchQuizTutorFeedback({
                 accumulated += parsed.text;
                 onChunk(accumulated);
               }
-            } catch {}
+            } catch (_err) { console.debug('[components/mdx/quiz/tutor-feedback.ts] Non-fatal error:', _err); }
           }
         }
       }

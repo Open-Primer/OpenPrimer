@@ -64,7 +64,7 @@ export const WidgetsTab: React.FC<WidgetsTabProps> = ({
     if (typeof window !== 'undefined') {
       try {
         customList = JSON.parse(localStorage.getItem('op_custom_disciplines') || '[]');
-      } catch (e) {}
+      } catch (e) { console.debug('[app/admin/curriculum/components/WidgetsTab.tsx] Non-fatal error:', e); }
     }
     const combined = Array.from(new Set([...staticEn, ...customList]));
     return combined;

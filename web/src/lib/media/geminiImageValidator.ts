@@ -40,31 +40,8 @@ CRITICAL VALIDATION RULES:
 
 Does the image directly represent or academically illustrate the subject? Respond with exactly one word: YES or NO.`;
 
-    const res = await callVertexAI({
-      task: 'course_generation',
-      contents: [{
-        role: 'user',
-        parts: [
-          {
-            inlineData: {
-              mimeType: contentType.split(';')[0],
-              data: base64Data
-            }
-          },
-          {
-            text: compressPromptText(promptText)
-          }
-        ]
-      }],
-      generationConfig: {
-        maxOutputTokens: 2048,
-        temperature: 0.1
-      }
-    });
-
-    if (res && res.ok) {
-      const json = await res.json();
-      const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()?.toUpperCase() || '';
+    const answer = await queryGeminiVision(contentType, base64Data, promptText);
+    if (answer !== null) {
       console.log(`[MEDIA-RESOLVER] Gemini validation answer for "${description}" against image: "${answer}"`);
       if (answer.includes('NON') || answer.includes('NO')) {
         console.warn(`[MEDIA-RESOLVER] Gemini REJECTED image for description "${description}": ${imageUrl}`);
@@ -151,31 +128,8 @@ export async function validateImageSoftWithGemini(imageUrl: string, entityName: 
     const promptText = `L'image fournie en pièce jointe représente-t-elle de manière authentique, digne et de haute qualité l'entité historique ou scientifique suivante : "${entityName}" (par exemple : un portrait de ce personnage, un monument historique le concernant, une œuvre d'art originale le représentant, un manuscrit historique de sa main, ou une photo de l'objet) ?
 Réponds uniquement par OUI ou NON.`;
 
-    const res = await callVertexAI({
-      task: 'course_generation',
-      contents: [{
-        role: 'user',
-        parts: [
-          {
-            inlineData: {
-              mimeType: contentType.split(';')[0],
-              data: base64Data
-            }
-          },
-          {
-            text: compressPromptText(promptText)
-          }
-        ]
-      }],
-      generationConfig: {
-        maxOutputTokens: 2048,
-        temperature: 0.1
-      }
-    });
-
-    if (res && res.ok) {
-      const json = await res.json();
-      const answer = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()?.toUpperCase() || '';
+    const answer = await queryGeminiVision(contentType, base64Data, promptText);
+    if (answer !== null) {
       console.log(`[MEDIA-RESOLVER] Soft validation answer for "${entityName}": "${answer}"`);
       return answer.includes('OUI');
     }
@@ -222,4 +176,21 @@ Règles :
     console.warn(`[MEDIA-RESOLVER] generateQueryRelaxationsWithGemini failed for "${specificQuery}":`, err);
   }
   return [specificQuery];
+}
+
+async function queryGeminiVision(contentType: string, base64Data: string, promptText: string): Promise<string | null> {
+  const res = await callVertexAI({
+    task: 'course_generation',
+    contents: [{
+      role: 'user',
+      parts: [
+        { inlineData: { mimeType: contentType.split(';')[0], data: base64Data } },
+        { text: compressPromptText(promptText) }
+      ]
+    }],
+    generationConfig: { maxOutputTokens: 2048, temperature: 0.1 }
+  });
+  if (!res || !res.ok) return null;
+  const json = await res.json();
+  return json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim()?.toUpperCase() || '';
 }

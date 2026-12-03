@@ -60,7 +60,7 @@ export function useProfileCurriculum({ lang }: UseProfileCurriculumProps) {
       if (savedBookmarks) {
         try {
           setBookmarks(JSON.parse(savedBookmarks));
-        } catch (e) {}
+        } catch (e) { console.debug('[app/profile/curriculum/components/useProfileCurriculum.ts] Non-fatal error:', e); }
       }
     }
   }, []);
@@ -211,7 +211,7 @@ export function useProfileCurriculum({ lang }: UseProfileCurriculumProps) {
       if (savedEarned) {
         try {
           setEarnedIds(JSON.parse(savedEarned));
-        } catch (e) {}
+        } catch (e) { console.debug('[app/profile/curriculum/components/useProfileCurriculum.ts] Non-fatal error:', e); }
       }
     }
   }, []);

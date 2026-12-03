@@ -481,7 +481,7 @@ INSTRUCTIONS:
             try {
               await dbService.submitReport(courseSlug, `${courseSlug}/${slug}`,
                 `[LOCAL REVISION] Quiz ID "${item.id}" not found in section "${sec.heading}" of lesson "${lesson.title}". Skipped.`);
-            } catch (_) {}
+            } catch (_) { console.debug('[lib/ai/engines/courseRevisionEngine.ts] Non-fatal error:', _); }
           }
         } else if (item.type === 'widget') {
           console.log(`[REVISION AGENT] Isolating and revising widget with ID "${item.id}"...`);
@@ -512,7 +512,7 @@ INSTRUCTIONS:
             try {
               await dbService.submitReport(courseSlug, `${courseSlug}/${slug}`,
                 `[LOCAL REVISION] Widget ID "${item.id}" not found in section "${sec.heading}" of lesson "${lesson.title}". Skipped.`);
-            } catch (_) {}
+            } catch (_) { console.debug('[lib/ai/engines/courseRevisionEngine.ts] Non-fatal error:', _); }
           }
         }
       }

@@ -1,3 +1,4 @@
+import { useFullscreenEscape } from './elements/useFullscreenEscape';
 "use client";
 
 import { MermaidFallbackTimeline as CustomTimeline } from './mermaid/MermaidFallbackTimeline';
@@ -228,21 +229,7 @@ export const Mermaid = ({ chart, children }: MermaidProps) => {
   };
 
   // Move useEffect calls before early returns
-  useEffect(() => {
-    if (isFullscreen) {
-      document.body.style.overflow = 'hidden';
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          setIsFullscreen(false);
-        }
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        document.body.style.overflow = '';
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    }
-  }, [isFullscreen]);
+  useFullscreenEscape(isFullscreen, () => setIsFullscreen(false));
 
   useEffect(() => {
     if (!elementRef.current || loading || error) return;

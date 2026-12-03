@@ -52,7 +52,13 @@ export const LawLink = ({
   const { language } = useLanguage();
   const params = useParams();
   const { disableOverlays } = useNesting();
-  const isFr = (language || 'en').toLowerCase().startsWith('fr');
+  const langSuffix = (() => {
+    const code = (language || 'en').trim().slice(0, 2).toLowerCase();
+    return code.charAt(0).toUpperCase() + code.slice(1);
+  })();
+  const getLocalizedConfigField = (cfg: Record<string, unknown>, baseField: string): string => {
+    return String(cfg[`${baseField}${langSuffix}`] || cfg[`${baseField}En`] || '');
+  };
   const [open, setOpen] = useState(false);
   const [timeoutId, setTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
@@ -92,7 +98,7 @@ export const LawLink = ({
 
     if (pathString.includes('/droit/') || pathString.includes('droit_')) {
       targetDbKey = 'fr';
-    } else if (pathString.includes('/law/') || pathString.includes('law_') || isFr === false) {
+    } else if (pathString.includes('/law/') || pathString.includes('law_') || !LEGAL_DATABASES[(language || 'en').slice(0, 2).toLowerCase()]) {
       // English-focused Law curriculum: default based on slug contents
       if (pathString.includes('nz') || pathString.includes('zealand')) {
         targetDbKey = 'nz';
@@ -118,9 +124,10 @@ export const LawLink = ({
 
   // 4. Resolve localized texts
   const displayName = config.name;
-  const jurisdiction = isFr ? config.jurisdictionFr : config.jurisdictionEn;
-  const actionText = isFr ? config.actionTextFr : config.actionTextEn;
-  const finalExcerpt = excerpt || (isFr ? config.defaultExcerptFr : config.defaultExcerptEn);
+  const cfgRecord = config as unknown as Record<string, unknown>;
+  const jurisdiction = getLocalizedConfigField(cfgRecord, 'jurisdiction');
+  const actionText = getLocalizedConfigField(cfgRecord, 'actionText');
+  const finalExcerpt = excerpt || getLocalizedConfigField(cfgRecord, 'defaultExcerpt');
 
   if (disableOverlays) {
     return (

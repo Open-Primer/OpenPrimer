@@ -33,11 +33,18 @@ ${trimmed}
   }
 }
 
-const DEFAULT_CODE_EN = `<!-- Edit this code to see real-time updates! -->
+const buildDefaultSandboxCode = (
+  comment: string,
+  heading: string,
+  description: string,
+  buttonLabel: string,
+  clickedLabel: string,
+  confettiComment: string
+) => `<!-- ${comment} -->
 <div class="card">
-  <h1>Hello OpenPrimer! 🚀</h1>
-  <p>This is a real-time interactive sandbox.</p>
-  <button id="btn">Click me!</button>
+  <h1>${heading}</h1>
+  <p>${description}</p>
+  <button id="btn">${buttonLabel}</button>
 </div>
 
 <style>
@@ -103,10 +110,10 @@ const DEFAULT_CODE_EN = `<!-- Edit this code to see real-time updates! -->
 <script>
   const button = document.getElementById('btn');
   button.addEventListener('click', () => {
-    button.textContent = 'Magic! 🎉';
+    button.textContent = '${clickedLabel}';
     button.style.background = '#059669';
     
-    // Create simple confetti animation
+    // ${confettiComment}
     const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899'];
     for (let i = 0; i < 20; i++) {
       const particle = document.createElement('div');
@@ -133,105 +140,23 @@ const DEFAULT_CODE_EN = `<!-- Edit this code to see real-time updates! -->
   });
 </script>`;
 
-const DEFAULT_CODE_FR = `<!-- Modifiez ce code pour voir le résultat en temps réel ! -->
-<div class="card">
-  <h1>Bonjour OpenPrimer ! 🚀</h1>
-  <p>Ceci est un bac à sable interactif en temps réel.</p>
-  <button id="btn">Cliquez-moi !</button>
-</div>
+const DEFAULT_CODE_EN = buildDefaultSandboxCode(
+  'Edit this code to see real-time updates!',
+  'Hello OpenPrimer! 🚀',
+  'This is a real-time interactive sandbox.',
+  'Click me!',
+  'Magic! 🎉',
+  'Create simple confetti animation'
+);
 
-<style>
-  body {
-    font-family: 'Inter', system-ui, sans-serif;
-    background: #0f172a;
-    color: #f8fafc;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 80vh;
-    margin: 0;
-  }
-  .card {
-    background: rgba(30, 41, 59, 0.7);
-    border: 1px solid rgba(148, 163, 184, 0.1);
-    backdrop-filter: blur(12px);
-    padding: 2.5rem;
-    border-radius: 24px;
-    text-align: center;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
-    max-width: 400px;
-    animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-  h1 {
-    font-size: 1.75rem;
-    margin-bottom: 0.5rem;
-    background: linear-gradient(135deg, #34d399, #059669);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  p {
-    color: #94a3b8;
-    font-size: 0.95rem;
-    line-height: 1.5;
-  }
-  button {
-    background: #10b981;
-    color: white;
-    border: none;
-    padding: 0.75rem 1.5rem;
-    border-radius: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    margin-top: 1rem;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
-  }
-  button:hover {
-    background: #059669;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
-  }
-  button:active {
-    transform: translateY(0);
-  }
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-</style>
-
-<script>
-  const button = document.getElementById('btn');
-  button.addEventListener('click', () => {
-    button.textContent = 'Magique ! 🎉';
-    button.style.background = '#059669';
-    
-    // Créer une animation de confettis simple
-    const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899'];
-    for (let i = 0; i < 20; i++) {
-      const particle = document.createElement('div');
-      particle.style.position = 'fixed';
-      particle.style.width = '8px';
-      particle.style.height = '8px';
-      particle.style.background = colors[Math.floor(Math.random() * colors.length)];
-      particle.style.borderRadius = '50%';
-      particle.style.left = '50%';
-      particle.style.top = '50%';
-      particle.style.transform = 'translate(-50%, -50%)';
-      particle.style.transition = 'all 1s cubic-bezier(0.16, 1, 0.3, 1)';
-      document.body.appendChild(particle);
-      
-      setTimeout(() => {
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 50 + Math.random() * 100;
-        particle.style.left = \`calc(50% + \${Math.cos(angle) * radius}px)\`;
-        particle.style.top = \`calc(50% + \${Math.sin(angle) * radius}px)\`;
-        particle.style.opacity = '0';
-        setTimeout(() => particle.remove(), 1000);
-      }, 50);
-    }
-  });
-</script>`;
+const DEFAULT_CODE_FR = buildDefaultSandboxCode(
+  'Modifiez ce code pour voir le résultat en temps réel !',
+  'Bonjour OpenPrimer ! 🚀',
+  'Ceci est un bac à sable interactif en temps réel.',
+  'Cliquez-moi !',
+  'Magique ! 🎉',
+  'Créer une animation de confettis simple'
+);
 
 const _dummy_translations = (t: any) => [
   t("Client Sandbox"),

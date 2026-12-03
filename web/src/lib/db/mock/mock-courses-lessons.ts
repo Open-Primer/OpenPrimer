@@ -1,71 +1,18 @@
-import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
-  LanguageInfo,
-  Achievement,
-  SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole,
-  ReportCluster
-} from '../types';
+import { TranslationEmailNotification } from '../types';
 import {
   getMockCourses,
   setMockCourses,
-  getUsers,
-  setUsersList,
-  getAchievementsList,
-  setAchievementsList,
-  getTutorPersonalitiesList,
-  setTutorPersonalitiesList,
-  getTranslationRequestsList,
-  setTranslationRequestsList,
-  getRefusedCoursesList,
-  setRefusedCoursesList,
-  getRefusedTranslationsList,
-  setRefusedTranslationsList,
-  getRefusedRevisionsList,
-  setRefusedRevisionsList,
-  getAgentMetricsList,
-  setAgentMetricsList,
   getCourseFeedbacks,
-  setCourseFeedbacks,
   getCourseCompletionsList,
-  setCourseCompletionsList,
-  getContactFeedbacksList,
-  setContactFeedbacksList,
-  getSearchHistoryList,
-  setSearchHistoryList,
-  getReportClusters,
-  setReportClusters,
-  getAvailableLanguagesList,
-  setAvailableLanguagesList,
   getTranslationEmailsList,
   setTranslationEmailsList,
   getSystemParametersList,
   setSystemParametersList,
-  setLocalStorageItem,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
+  setLocalStorageItem
 } from '../state-store';
-import {
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  mockDatabaseProviderHash,
-  getCanonicalCourseId
-} from '../helpers';
-import { progressService } from '../progress-service';
-import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
+import { getLocalizedCourseTitleInternal } from '../helpers';
+
+
 import { cleanPathSegment } from '../../translations';
 
 
@@ -230,28 +177,8 @@ summative: true
           const fs = require('fs');
           const path = require('path');
           
-          let contentDir = path.join(process.cwd(), 'content');
-          if (!fs.existsSync(contentDir)) {
-            contentDir = path.join(process.cwd(), 'web/content');
-          }
-          
-          if (fs.existsSync(contentDir)) {
-            const findCourseFolder = (dir: string): string | null => {
-              const items = fs.readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true });
-              for (const item of items) {
-                const fullPath = path.join(dir, item.name);
-                if (item.isDirectory()) {
-                  if (item.name.toLowerCase() === courseSlug.toLowerCase()) {
-                    return fullPath;
-                  }
-                  const sub = findCourseFolder(fullPath);
-                  if (sub) return sub;
-                }
-              }
-              return null;
-            };
-            
-            const courseDir = findCourseFolder(contentDir);
+          const courseDir = findLocalCourseDirectory(courseSlug, fs, path);
+          if (courseDir !== undefined) {
             if (courseDir) {
               const fileName = `${lessonSlug}.${lang.toLowerCase()}.mdx`;
               const filePath = path.join(courseDir, fileName);
@@ -291,7 +218,7 @@ summative: true
             if (found) {
               return { data: found, error: null };
             }
-          } catch (e) {}
+          } catch (e) { console.debug('[lib/db/mock/mock-courses-lessons.ts] Non-fatal error:', e); }
         }
       }
       return { data: null, error: new Error("Mock offline mode does not support dynamic lessons database fetching") };
@@ -321,28 +248,8 @@ summative: true
         const fs = require('fs');
         const path = require('path');
         
-        let contentDir = path.join(process.cwd(), 'content');
-        if (!fs.existsSync(contentDir)) {
-          contentDir = path.join(process.cwd(), 'web/content');
-        }
-        
-        if (fs.existsSync(contentDir)) {
-          const findCourseFolder = (dir: string): string | null => {
-            const items = fs.readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true });
-            for (const item of items) {
-              const fullPath = path.join(dir, item.name);
-              if (item.isDirectory()) {
-                if (item.name.toLowerCase() === courseSlug.toLowerCase()) {
-                  return fullPath;
-                }
-                const sub = findCourseFolder(fullPath);
-                if (sub) return sub;
-              }
-            }
-            return null;
-          };
-          
-          const courseDir = findCourseFolder(contentDir);
+        const courseDir = findLocalCourseDirectory(courseSlug, fs, path);
+          if (courseDir !== undefined) {
           if (courseDir) {
             const files = fs.readdirSync(/*turbopackIgnore: true*/ courseDir);
             const matchingFiles = files.filter((f: string) => f.endsWith(`.${lang.toLowerCase()}.mdx`));
@@ -381,7 +288,7 @@ summative: true
             courseLessons.sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
             return { data: courseLessons[0].lesson_slug, error: null };
           }
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-courses-lessons.ts] Non-fatal error:', e); }
       }
     }
     return { data: 'introduction', error: null };
@@ -474,7 +381,7 @@ summative: true
       if (stored) {
         try {
           setMockCourses(JSON.parse(stored));
-        } catch (e) {}
+        } catch (e) { console.debug('[lib/db/mock/mock-courses-lessons.ts] Non-fatal error:', e); }
       }
     }
 
@@ -487,14 +394,14 @@ summative: true
         if (levelsCookie) {
           mockLevels = JSON.parse(levelsCookie);
         }
-      } catch (e: any) {}
+      } catch (e) { console.debug('[lib/db/mock/mock-courses-lessons.ts] Non-fatal error:', e); }
     } else {
       try {
         const match = document.cookie.match(/op_mock_archiving_levels=([^;]+)/);
         if (match) {
           mockLevels = JSON.parse(decodeURIComponent(match[1]));
         }
-      } catch (e: any) {}
+      } catch (e) { console.debug('[lib/db/mock/mock-courses-lessons.ts] Non-fatal error:', e); }
     }
 
     const computedCourses = getMockCourses()
@@ -578,3 +485,24 @@ summative: true
   },
 
 };
+
+function findLocalCourseDirectory(courseSlug: string, fsMod: any, pathMod: any): string | null {
+  let contentDir = pathMod.join(process.cwd(), 'content');
+  if (!fsMod.existsSync(contentDir)) {
+    contentDir = pathMod.join(process.cwd(), 'web/content');
+  }
+  if (!fsMod.existsSync(contentDir)) return null;
+  const walkDir = (dir: string): string | null => {
+    const items = fsMod.readdirSync(/*turbopackIgnore: true*/ dir, { withFileTypes: true });
+    for (const item of items) {
+      const fullPath = pathMod.join(dir, item.name);
+      if (item.isDirectory()) {
+        if (item.name.toLowerCase() === courseSlug.toLowerCase()) return fullPath;
+        const sub = walkDir(fullPath);
+        if (sub) return sub;
+      }
+    }
+    return null;
+  };
+  return walkDir(contentDir);
+}

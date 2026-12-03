@@ -1,55 +1,23 @@
+import { isCourseVersionNewer, validateAndPrepareReport, detectLangFromPagePath, buildActiveModuleEntry } from '../helpers';
 import { supabase, supabaseAdmin } from '../../supabase';
 import {
-  DatabaseService,
-  SystemParameter,
-  TranslationEmailNotification,
-  MockCourse,
-  UserProfile,
   LanguageInfo,
   Achievement,
   SearchHistoryEntry,
-  CourseFeedback,
-  TranslationRequestEntry,
-  RefusedCourseEntry,
-  RefusedTranslationEntry,
-  RefusedRevisionEntry,
-  TutorPersonality,
-  AgentMetric,
-  ContactFeedback,
-  UserRole
+  CourseFeedback
 } from '../types';
-import {
-  getMockCourses,
-  setMockCourses,
-  getAvailableLanguagesList,
-  purgePipelineAndRequestsForCourseOrCurriculum,
-  addCourseTombstone,
-  removeCourseTombstone
-} from '../state-store';
-import {
-  handleDatabaseError,
-  getLocalizedCourseTitleInternal,
-  generatePedagogicalSummary,
-  getCanonicalCourseId,
-  mockDatabaseProviderHash
-} from '../helpers';
-import { progressService } from '../progress-service';
+import { getAvailableLanguagesList } from '../state-store';
+import { handleDatabaseError, getCanonicalCourseId } from '../helpers';
+
 import { sanitizeString, detectPromptInjection, isSpam } from '../../security';
-import { cleanPathSegment } from '../../translations';
+
 
 
 export const supabaseModerationFeedbackMethods = {
   submitReport: async (course: string, page: string, comment: string, userId?: string) => {
-    if (comment && comment.trim()) {
-      if (isSpam(comment) || detectPromptInjection(comment)) {
-        return { data: null, error: new Error('Flagged as spam or unsafe content') };
-      }
-    }
-    const cleanComment = sanitizeString(comment);
-    const cleanCourse = sanitizeString(course);
-    const cleanPage = sanitizeString(page);
-
-    const issueSummary = cleanComment ? `Page: ${cleanPage}. Comment: ${cleanComment}` : `Page: ${cleanPage}. General report.`;
+    const prep = validateAndPrepareReport(course, page, comment);
+    if (prep.error) return { data: null, error: prep.error };
+    const { cleanComment, cleanCourse, cleanPage, issueSummary } = prep;
     try {
       // ── Uniqueness guard: check if an identical cluster on the same page already exists ──
       // If so, and if the same user_id already contributed, deduplicate silently.
@@ -129,17 +97,7 @@ export const supabaseModerationFeedbackMethods = {
           console.warn("Failed to fetch course title for task queue insert:", e);
         }
 
-        let targetLang = 'en';
-        const cleanPageLower = cleanPage.toLowerCase();
-        if (cleanPageLower.startsWith('fr/') || cleanPageLower.includes('/fr/')) {
-          targetLang = 'fr';
-        } else if (cleanPageLower.startsWith('es/') || cleanPageLower.includes('/es/')) {
-          targetLang = 'es';
-        } else if (cleanPageLower.startsWith('de/') || cleanPageLower.includes('/de/')) {
-          targetLang = 'de';
-        } else if (cleanPageLower.startsWith('zh/') || cleanPageLower.includes('/zh/')) {
-          targetLang = 'zh';
-        }
+        const targetLang = detectLangFromPagePath(cleanPage);
 
         await supabaseAdmin.from('task_queue').insert({
           name: `${courseTitle} - Revise: MDX_RENDERING_FAILURE on page "${cleanPage}"`,
