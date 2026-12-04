@@ -1,6 +1,6 @@
-import { useFullscreenEscape } from './elements/useFullscreenEscape';
 "use client";
 
+import { useFullscreenEscape } from './elements/useFullscreenEscape';
 import { MermaidFallbackTimeline as CustomTimeline } from './mermaid/MermaidFallbackTimeline';
 import React, { useEffect, useRef, useState, useId } from 'react';
 import { createPortal } from 'react-dom';

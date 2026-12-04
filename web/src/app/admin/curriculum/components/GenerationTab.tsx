@@ -1,5 +1,6 @@
-import { ParameterNumberCard } from './shared/ParameterNumberCard';
 "use client";
+
+import { ParameterNumberCard } from './shared/ParameterNumberCard';
 
 import React, { useState } from 'react';
 import { Sparkles, Check, X } from 'lucide-react';

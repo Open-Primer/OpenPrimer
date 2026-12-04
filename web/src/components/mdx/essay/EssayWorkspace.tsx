@@ -1,7 +1,7 @@
-import { OralRecorderPanel } from '../evaluation/OralRecorderPanel';
 "use client";
 
 import React from 'react';
+import { OralRecorderPanel } from '../evaluation/OralRecorderPanel';
 import { PenTool, Square, Volume2, Mic, AlertCircle, RefreshCw } from 'lucide-react';
 import { getEvaluationStrings } from '../evaluation/strings';
 

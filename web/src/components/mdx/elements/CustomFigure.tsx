@@ -1,8 +1,8 @@
-import { useFullscreenEscape } from './useFullscreenEscape';
-import { usePanZoomCanvas } from './usePanZoomCanvas';
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useFullscreenEscape } from './useFullscreenEscape';
+import { usePanZoomCanvas } from './usePanZoomCanvas';
 import { createPortal } from 'react-dom';
 import { ZoomIn, ZoomOut, Maximize2, RotateCcw, X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';

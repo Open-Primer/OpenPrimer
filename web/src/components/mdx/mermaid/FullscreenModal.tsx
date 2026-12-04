@@ -1,7 +1,7 @@
-import { usePanZoomCanvas } from '../elements/usePanZoomCanvas';
 "use client";
 
 import React, { useRef } from 'react';
+import { usePanZoomCanvas } from '../elements/usePanZoomCanvas';
 import { createPortal } from 'react-dom';
 import { X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { MermaidStrings } from './strings';
